@@ -2,7 +2,7 @@
 
 A free, local Path of Exile 2 market-analysis assistant: collects public market data, tracks prices per league, flags opportunities, and lets you paper-trade strategies.
 
-> **Status:** Phase 1 (research & architecture) done. No runnable application yet — see [PROJECT_STATUS.md](PROJECT_STATUS.md) and [ROADMAP.md](ROADMAP.md).
+> **Status:** Phase 2 (foundation: config, logging, database, migrations) done. No user-facing features yet — see [PROJECT_STATUS.md](PROJECT_STATUS.md) and [ROADMAP.md](ROADMAP.md).
 
 ## What it will do
 - Track prices and Currency Exchange ratios for every PoE2 league, strictly separated per league.
@@ -18,7 +18,16 @@ A free, local Path of Exile 2 market-analysis assistant: collects public market 
 Details and limitations: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [KNOWN_ISSUES.md](KNOWN_ISSUES.md).
 
 ## Install / run
-Not available yet. Planned: Python 3.13, `.venv`, `start_all.bat` on Windows (Phase 9).
+Requires Python 3.13. From the project folder (PowerShell):
+
+```powershell
+py -3.13 -m venv .venv
+.venv\Scripts\pip install -r requirements.txt
+.venv\Scripts\alembic upgrade head   # creates data/poe2_lightning.db
+.venv\Scripts\python -m pytest
+```
+
+Optional settings: copy `.env.example` to `.env`. One-click `start_all.bat` comes in Phase 9.
 
 ## Disclaimer
 Not affiliated with Grinding Gear Games or poe.ninja. Prices are indicative; nothing here is a guarantee of profit.

@@ -1,0 +1,21 @@
+[project]
+name = "poe2-lightning"
+version = "0.1.1"
+description = "Local PoE2 market-analysis assistant (no trade automation)"
+requires-python = ">=3.13"
+dependencies = [
+    "SQLAlchemy>=2.1",
+    "alembic>=1.20",
+    "pydantic>=2.14",
+    "pydantic-settings>=2.16",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=9"]
+
+[tool.setuptools]
+packages = ["poe2_lightning"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["."]

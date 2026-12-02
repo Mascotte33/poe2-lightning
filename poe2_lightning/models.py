@@ -1,0 +1,127 @@
+"""Core tables (docs/ARCHITECTURE.md §4). All timestamps are UTC."""
+
+from datetime import datetime
+from enum import StrEnum
+
+from sqlalchemy import JSON, Enum, ForeignKey, Index, String, UniqueConstraint
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
+
+
+class Base(DeclarativeBase):
+    pass
+
+
+class QualityStatus(StrEnum):
+    # STALE / UNAVAILABLE are computed at read time, never stored.
+    RECENT_OBSERVATION = "RECENT_OBSERVATION"
+    HISTORICAL = "HISTORICAL"
+    AGGREGATED = "AGGREGATED"
+    ESTIMATED = "ESTIMATED"
+    SIMULATED = "SIMULATED"
+
+
+class LeagueStatus(StrEnum):
+    ACTIVE = "active"
+    ENDED = "ended"
+
+
+def _enum(cls):
+    return Enum(cls, native_enum=False, create_constraint=True, values_callable=lambda e: [m.value for m in e], length=32)
+
+
+class League(Base):
+    __tablename__ = "leagues"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(100), unique=True)  # exact API name
+    realm: Mapped[str] = mapped_column(String(16), default="poe2")
+    is_hardcore: Mapped[bool] = mapped_column(default=False)
+    is_permanent: Mapped[bool] = mapped_column(default=False)
+    is_private: Mapped[bool] = mapped_column(default=False)
+    status: Mapped[LeagueStatus] = mapped_column(_enum(LeagueStatus), default=LeagueStatus.ACTIVE)
+    first_seen: Mapped[datetime]
+    last_seen: Mapped[datetime]
+
+
+class DataSource(Base):
+    __tablename__ = "data_sources"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(String(64), unique=True)
+    kind: Mapped[str] = mapped_column(String(32))
+    base_url: Mapped[str] = mapped_column(String(255))
+    freshness_threshold_s: Mapped[int]
+
+
+class SourceStatus(Base):
+    __tablename__ = "source_status"
+    __table_args__ = (UniqueConstraint("source_id", "league_id"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey("data_sources.id"))
+    league_id: Mapped[int | None] = mapped_column(ForeignKey("leagues.id"))  # NULL = source-wide
+    last_attempt: Mapped[datetime | None]
+    last_success: Mapped[datetime | None]
+    consecutive_failures: Mapped[int] = mapped_column(default=0)
+    last_error: Mapped[str | None]
+    rate_limited_until: Mapped[datetime | None]
+
+
+class Asset(Base):
+    """League-independent identity of a tradeable thing."""
+
+    __tablename__ = "assets"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    source_key: Mapped[str] = mapped_column(String(200), unique=True)
+    name: Mapped[str] = mapped_column(String(200))
+    category: Mapped[str] = mapped_column(String(64), index=True)
+    details_id: Mapped[str | None] = mapped_column(String(200))
+
+
+class PriceHistory(Base):
+    __tablename__ = "price_history"
+    __table_args__ = (
+        UniqueConstraint("league_id", "asset_id", "ts", "source_id"),
+        Index("ix_price_history_league_asset_ts", "league_id", "asset_id", "ts"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    league_id: Mapped[int] = mapped_column(ForeignKey("leagues.id"), index=True)
+    asset_id: Mapped[int] = mapped_column(ForeignKey("assets.id"), index=True)
+    ts: Mapped[datetime] = mapped_column(index=True)
+    value: Mapped[float]
+    reference_currency: Mapped[str] = mapped_column(String(32))
+    volume: Mapped[float | None]
+    listing_count: Mapped[int | None]
+    source_id: Mapped[int] = mapped_column(ForeignKey("data_sources.id"))
+    quality_status: Mapped[QualityStatus] = mapped_column(_enum(QualityStatus))
+
+
+class CurrencyRate(Base):
+    __tablename__ = "currency_rates"
+    __table_args__ = (
+        UniqueConstraint("league_id", "ts", "base_asset_id", "quote_asset_id", "source_id"),
+        Index("ix_currency_rates_league_ts", "league_id", "ts"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    league_id: Mapped[int] = mapped_column(ForeignKey("leagues.id"), index=True)
+    ts: Mapped[datetime]
+    base_asset_id: Mapped[int] = mapped_column(ForeignKey("assets.id"))
+    quote_asset_id: Mapped[int] = mapped_column(ForeignKey("assets.id"))
+    ratio_low: Mapped[float | None]
+    ratio_high: Mapped[float | None]
+    volume: Mapped[float | None]
+    stock_low: Mapped[float | None]
+    stock_high: Mapped[float | None]
+    source_id: Mapped[int] = mapped_column(ForeignKey("data_sources.id"))
+    quality_status: Mapped[QualityStatus] = mapped_column(_enum(QualityStatus))
+
+
+class MarketSnapshot(Base):
+    """One row per collection run; raw_hash blocks re-ingesting the same payload."""
+
+    __tablename__ = "market_snapshots"
+    __table_args__ = (UniqueConstraint("league_id", "source_id", "raw_hash"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    league_id: Mapped[int] = mapped_column(ForeignKey("leagues.id"), index=True)
+    ts: Mapped[datetime] = mapped_column(index=True)
+    source_id: Mapped[int] = mapped_column(ForeignKey("data_sources.id"))
+    record_count: Mapped[int]
+    raw_hash: Mapped[str] = mapped_column(String(64))
+    extra: Mapped[dict | None] = mapped_column(JSON)

@@ -13,7 +13,8 @@
 - Trade execution: intentionally not built (TECHNICAL_DECISIONS D-001).
 
 ## Incomplete features
-- Everything from Phase 2 onward (see ROADMAP.md).
+- Everything from Phase 3 onward (see ROADMAP.md).
+- Logging setup is per process: the first component to call `setup_logging` names the log file.
 
 ## Blocked tasks
 - None.

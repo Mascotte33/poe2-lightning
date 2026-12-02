@@ -1,32 +1,33 @@
 # Project Status — poe2-lightning
 
-- **Current phase:** Phase 1 complete → Phase 2 (Project Foundation) next
+- **Current phase:** Phase 2 complete → Phase 3 (Multi-League Engine) next
 - **Current task:** none in progress
-- **Overall progress:** ~8%
+- **Overall progress:** ~18%
 - **Last update:** 2026-12-02
 
 ## Completed phases
 - Phase 1 — Research and Architecture (v0.1.0)
+- Phase 2 — Project Foundation (v0.1.1)
 
 ## Remaining phases
-2 Foundation · 3 Multi-League · 4 Data Sources · 5 Analytics · 6 Build Tracker & Arbitrage · 7 Portfolio & Paper Trading · 8 Dashboard · 9 Worker & Alerts · 10 Final Testing
+3 Multi-League · 4 Data Sources · 5 Analytics · 6 Build Tracker & Arbitrage · 7 Portfolio & Paper Trading · 8 Dashboard · 9 Worker & Alerts · 10 Final Testing
 
 ## Completed features
 - Verified data sources and limits (docs/ARCHITECTURE.md)
 - Architecture, schema and League Registry design
-- Tracking documents, glossary, public GitHub repository
+- Config (.env), rotating logs, SQLite (WAL) + core models, Alembic migration with pre-migration backup
 
 ## Incomplete features
-- All application code (Phase 2+)
+- League Registry, collectors, analytics, dashboard, worker, alerts (Phase 3+)
 
 ## Known bugs
-- None (no code yet)
+- None
 
 ## Failed tests
-- None (no tests yet)
+- None (11/11 passing)
 
 ## Blocked tasks
 - None
 
 ## Exact next action
-Create `pyproject.toml` and `requirements.txt` (sqlalchemy, alembic, pydantic, pydantic-settings, httpx, pytest), set up `.venv` on Python 3.13, then implement `poe2_lightning/config.py` reading `.env` with a test that defaults load without a `.env` file.
+Phase 3: write `poe2_lightning/leagues.py` that upserts leagues from a recorded trade2 leagues fixture (`tests/fixtures/trade2_leagues.json`), marks leagues missing from the list as `ended` (never deletes), with a test.

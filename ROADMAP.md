@@ -20,12 +20,12 @@ Acceptance: docs exist and match verified sources. Tests: none (no code).
 
 ## Phase 2 — Project Foundation  → v0.1.x
 Depends on: Phase 1
-- [ ] pyproject.toml / requirements.txt, .venv on Python 3.13
-- [ ] Configuration management (.env via pydantic-settings)
-- [ ] Logging to logs/ with rotation
-- [ ] SQLite (WAL) + SQLAlchemy models for core tables
-- [ ] Alembic initial migration; backup before migrations
-- [ ] Basic tests
+- [x] pyproject.toml / requirements.txt, .venv on Python 3.13
+- [x] Configuration management (.env via pydantic-settings)
+- [x] Logging to logs/ with rotation
+- [x] SQLite (WAL) + SQLAlchemy models for core tables
+- [x] Alembic initial migration; backup before migrations
+- [x] Basic tests
 Acceptance: `pytest` green; DB created from migration; duplicate inserts rejected; league_id NOT NULL enforced.
 
 ## Phase 3 — Multi-League Engine  → v0.2.0
