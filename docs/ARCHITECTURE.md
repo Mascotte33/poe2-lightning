@@ -54,6 +54,8 @@ All endpoints listed were verified live on 2026-12-02.
 ## 3. League Registry
 
 - Source of truth: trade2 leagues list, refreshed every few hours; leagues seen in poe.ninja or CX data are registered too.
+- Implemented in `poe2_lightning/leagues.py` (Phase 3). Response shape: `{"result": [{"id", "realm", "text"}]}`, no flags. `is_hardcore` = name is `Hardcore` or starts with `HC `; `is_permanent` = `Standard`/`Hardcore`; the list is public leagues only, so `is_private` = false. An empty list is rejected as an outage. "Newest" = latest `first_seen`, ties broken by API list order.
+- Reads of league-dependent tables go through `league_select(model, league_id)`.
 - A league is **never deleted**. Leagues that disappear from the list become `ended` and keep all their history.
 - Fields: `id`, `name` (exact API name), `realm` (poe2), `is_hardcore`, `is_permanent` (Standard/Hardcore), `is_private`, `status` (active/ended), `first_seen`, `last_seen`.
 - Default dashboard league = newest active, softcore, non-permanent, non-private league.

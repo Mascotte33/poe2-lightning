@@ -30,16 +30,16 @@ Acceptance: `pytest` green; DB created from migration; duplicate inserts rejecte
 
 ## Phase 3 — Multi-League Engine  → v0.2.0
 Depends on: Phase 2
-- [ ] League Registry fed by trade2 leagues list
-- [ ] Detect new/ended leagues (never delete)
-- [ ] Default-league rule
-- [ ] League-scoped query helpers (league_id required)
-- [ ] League isolation tests
+- [x] League Registry fed by trade2 leagues list
+- [x] Detect new/ended leagues (never delete)
+- [x] Default-league rule
+- [x] League-scoped query helpers (league_id required)
+- [x] League isolation tests
 Acceptance: isolation tests prove no query returns another league's rows.
 
 ## Phase 4 — Data Source Integrations  → v0.3.0
 Depends on: Phase 3
-- [ ] Shared HTTP client: User-Agent, per-host rate limiter, backoff, header-driven trade2 limits
+- [ ] Shared HTTP client (also fetches the trade2 leagues list for `sync_leagues`): User-Agent, per-host rate limiter, backoff, header-driven trade2 limits
 - [ ] poe.ninja exchange + unique collectors
 - [ ] GGG CX hourly history collector + 30-day backfill
 - [ ] Pydantic validation of all external payloads; malformed → source error, not crash

@@ -16,6 +16,10 @@
 - Everything from Phase 3 onward (see ROADMAP.md).
 - Logging setup is per process: the first component to call `setup_logging` names the log file.
 
+- League flags are derived from names (`HC ` prefix, `Standard`/`Hardcore`); the trade2 leagues list carries no flags. Private leagues are never in that list, so they are not registered yet.
+- Default league: when two softcore leagues first appear in the same sync, the one GGG lists first wins (both have the same `first_seen`).
+- `sync_leagues` takes a payload; fetching it waits for the Phase 4 HTTP client.
+
 ## Blocked tasks
 - None.
 
