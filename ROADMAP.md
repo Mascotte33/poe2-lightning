@@ -1,0 +1,106 @@
+# Roadmap
+
+Statuses: `[ ]` not started · `[~]` in progress · `[x]` done (implemented, integrated, tested, documented) · `[!]` blocked · `[?]` needs investigation
+
+Quality gate before closing any phase: relevant unit/integration tests, league isolation, missing/stale/duplicate data, error handling, logging, backup/recovery and performance tests where relevant.
+
+## Phase 1 — Research and Architecture  → v0.1.0
+Depends on: —
+- [x] Inspect the environment
+- [x] Research official PoE2 data sources
+- [x] Identify available market data
+- [x] Document API limitations
+- [x] Design the architecture (docs/ARCHITECTURE.md)
+- [x] Define the database schema (docs/ARCHITECTURE.md §4)
+- [x] Define the League Registry (docs/ARCHITECTURE.md §3)
+- [x] Create the tracking documents
+- [x] Produce a short technical report (docs/ARCHITECTURE.md §1)
+- [x] Create the Git repository and publish it
+Acceptance: docs exist and match verified sources. Tests: none (no code).
+
+## Phase 2 — Project Foundation  → v0.1.x
+Depends on: Phase 1
+- [ ] pyproject.toml / requirements.txt, .venv on Python 3.13
+- [ ] Configuration management (.env via pydantic-settings)
+- [ ] Logging to logs/ with rotation
+- [ ] SQLite (WAL) + SQLAlchemy models for core tables
+- [ ] Alembic initial migration; backup before migrations
+- [ ] Basic tests
+Acceptance: `pytest` green; DB created from migration; duplicate inserts rejected; league_id NOT NULL enforced.
+
+## Phase 3 — Multi-League Engine  → v0.2.0
+Depends on: Phase 2
+- [ ] League Registry fed by trade2 leagues list
+- [ ] Detect new/ended leagues (never delete)
+- [ ] Default-league rule
+- [ ] League-scoped query helpers (league_id required)
+- [ ] League isolation tests
+Acceptance: isolation tests prove no query returns another league's rows.
+
+## Phase 4 — Data Source Integrations  → v0.3.0
+Depends on: Phase 3
+- [ ] Shared HTTP client: User-Agent, per-host rate limiter, backoff, header-driven trade2 limits
+- [ ] poe.ninja exchange + unique collectors
+- [ ] GGG CX hourly history collector + 30-day backfill
+- [ ] Pydantic validation of all external payloads; malformed → source error, not crash
+- [ ] Data Quality Engine (statuses, freshness thresholds, duplicate detection)
+- [ ] Source status monitoring
+- [ ] Document unavailable data in KNOWN_ISSUES.md
+Acceptance: source-failure, malformed-payload, stale and duplicate tests pass; recorded fixtures, no live calls in tests.
+
+## Phase 5 — Market Scanner and Analytics  → v0.4.0
+Depends on: Phase 4
+- [ ] Asset categories backed by real sources
+- [ ] Market snapshots and price history queries (paginated)
+- [ ] Currency analysis (CX ratios, spreads, volume)
+- [ ] Trend detection
+- [ ] Opportunity Score 0–100 with confidence; reduced by missing/stale data
+- [ ] Price predictions marked ESTIMATED, with confidence
+Acceptance: trend and score tests reproducible on fixed fixtures.
+
+## Phase 6 — Build Tracker and Arbitrage  → v0.5.0
+Depends on: Phase 5
+- [?] Verify PoB code / pobb.in / pastebin formats
+- [ ] Build import from pasted codes/links
+- [ ] Demand signals (price up while listings down)
+- [ ] Same-league arbitrage (e.g. CX ratio vs poe.ninja)
+- [ ] Confidence indicators
+Acceptance: arbitrage never compares across leagues (test).
+
+## Phase 7 — Portfolio and Paper Trading  → v0.6.0
+Depends on: Phase 5
+- [ ] Portfolio manager (manual entries)
+- [ ] Virtual balances in Divine (Exalted secondary)
+- [ ] Simulated transactions
+- [ ] Strategy simulator with no look-ahead, slippage/spread estimates
+- [ ] Performance analytics (return, drawdown, win rate, …); unvalidated when data is insufficient
+Acceptance: look-ahead test; P&L arithmetic tests.
+
+## Phase 8 — Dashboard  → v0.7.0
+Depends on: Phases 5–7
+- [ ] 19 pages + System Health; dark theme; league selector always visible
+- [ ] Charts and tables (Plotly), pagination
+- [ ] Freshness / source / estimated / simulated indicators
+- [ ] Settings: watchlists, thresholds, backups, resource settings
+- [ ] Trade actions: "Open on trade site" + "Copy whisper" (D-001)
+- [ ] UI strings in one module
+Acceptance: pages load against a fixture DB; selected league filters all league-dependent pages.
+
+## Phase 9 — Background Worker and Alerts  → v0.8.0
+Depends on: Phase 4 (worker), Phase 5 (alerts)
+- [ ] Independent APScheduler worker, per-source intervals, graceful shutdown, heartbeat
+- [ ] Restart/recovery, duplicate-collection prevention
+- [ ] Alerts: dedupe, cooldowns, priority, retry, history, delivery status
+- [ ] Optional Discord webhook
+- [ ] Scheduled backups with integrity check, retention, tested restore
+- [ ] System Health monitor
+- [ ] start_dashboard.bat / start_worker.bat / start_all.bat
+Acceptance: worker crash/restart tests; restore test; failed delivery never reported as delivered.
+
+## Phase 10 — Final Testing and Documentation  → v1.0.0
+Depends on: all
+- [ ] Full test run, bug fixes
+- [ ] Verify league separation, sources, recovery, Windows scripts
+- [ ] Performance measurements (CPU, RAM, DB growth)
+- [ ] FINAL_TEST_REPORT.md
+- [ ] Docs synchronised with implementation
