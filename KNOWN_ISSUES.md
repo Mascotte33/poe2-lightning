@@ -17,7 +17,6 @@
 - Trade execution: intentionally not built (TECHNICAL_DECISIONS D-001).
 
 ## Incomplete features
-- Phase 10 (see ROADMAP.md).
 - Dashboard: 14 pages, not the 19 the spec lists; only pages backed by existing modules were built. Phase 9 added an Alerts page and watchlists in Settings. Analytics thresholds (score, freshness, arbitrage) are code constants and stay read-only; only watchlist price thresholds are editable. Resource settings are read-only (resources are set via `POE2L_*` env / `.env`).
 - Dashboard trade actions ("Open on trade site", "Copy whisper") are not built: they need trade2 listing data (listing ids, seller, price), which nothing collects yet. No URL or whisper format is guessed.
 - Dashboard League comparison is informational only; cross-league price differences are not arbitrage.
@@ -38,6 +37,8 @@
 - Build import: pastebin raw URL comes from PoB's source and is not verified live; other build sites (poe.ninja, maxroll, …) are rejected — paste the PoB code instead. Builds are parsed, not stored.
 - Demand signals need listing counts, so only poe.ninja unique categories qualify; exchange currency rows carry volume, not listings.
 - Arbitrage is indicative: both sides are hourly aggregates, not a live order book. CX↔poe.ninja mapping covers 4 currencies (divine, exalted, chaos, alch; `ponytail:` in signals.py); WIDE_SPREAD (>10%) and LOW_VOLUME (<10) thresholds are fixed for every pair.
+- No retention for `price_history`/`currency_rates`: the DB grows for as long as the worker runs (ESTIMATED tens of MB per day, see FINAL_TEST_REPORT.md). Old leagues are never deleted; prune or VACUUM by hand if size matters.
+- Performance was measured on recorded fixtures only, not under live load.
 - CX backfill re-requests hours that held no rows for registered leagues (cheap, CDN-cached; noted as `ponytail:` in cx.py).
 
 ## Blocked tasks

@@ -100,8 +100,8 @@ Acceptance: worker crash/restart tests; restore test; failed delivery never repo
 
 ## Phase 10 — Final Testing and Documentation  → v1.0.0
 Depends on: all
-- [ ] Full test run, bug fixes
-- [ ] Verify league separation, sources, recovery, Windows scripts
-- [ ] Performance measurements (CPU, RAM, DB growth)
-- [ ] FINAL_TEST_REPORT.md
-- [ ] Docs synchronised with implementation
+- [x] Full test run, bug fixes
+- [x] Verify league separation, sources, recovery, Windows scripts
+- [x] Performance measurements (CPU, RAM, DB growth)
+- [x] FINAL_TEST_REPORT.md
+- [x] Docs synchronised with implementation

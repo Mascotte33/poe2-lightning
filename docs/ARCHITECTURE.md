@@ -47,7 +47,7 @@ All endpoints listed were verified live on 2026-12-02.
 ```
 
 - **Two processes** sharing one SQLite file in WAL mode. The dashboard never needs to be open for collection.
-- **Package layout:** flat modules in `poe2_lightning/*.py`, one per concern (config, log, db, models, leagues, http, ingest, ninja, cx, market, analytics, builds, signals, portfolio, paper), each added in the phase that needs it; `migrations/`, `tests/`, `data/` (gitignored), `logs/` (gitignored). Subpackages only if a module outgrows one file.
+- **Package layout:** flat modules in `poe2_lightning/*.py`, one per concern (config, log, db, models, leagues, http, ingest, ninja, cx, market, analytics, builds, signals, portfolio, paper, alerts, worker, dashboard, ui_strings), each added in the phase that needs it; `migrations/`, `tests/`, `data/` (gitignored), `logs/` (gitignored). Subpackages only if a module outgrows one file.
 - **Strings** for the UI live in one module so a Polish toggle can be added later.
 - **HTTP**: one shared client with User-Agent `poe2-lightning/<version> (+https://github.com/Mascotte33/poe2-lightning)`, per-host rate limiter, exponential backoff.
 
@@ -82,6 +82,8 @@ All timestamps UTC. `league_id` NOT NULL on every league-dependent table.
 | portfolio, portfolio_balances, transactions | league_id on every row; children reference (portfolio_id, league_id) | manual entries by the user; UNIQUE(league_id, name), UNIQUE(portfolio_id, asset_id) on balances (Phase 7) |
 | paper_trading_sessions, simulated_transactions | league_id, session_id, ts, asset_id, quantity, price_divine, cost_divine | CHECK quality_status = 'SIMULATED'; fills reference (session_id, league_id) (Phase 7) |
 | system_logs | ts, level, component, message | |
+
+Built in v1.0.0: leagues, data_sources, source_status, assets, price_history, currency_rates, market_snapshots, portfolio tables, paper trading tables, `watchlist` (asset_id + above/below thresholds, no trade2 query), alerts, `heartbeat` (worker lock). Not built: trend_signals, opportunity_scores (computed at read time), build_statistics (builds are parsed, not stored), system_logs (logs go to rotating files).
 
 Indexes: league_id; asset_id; ts; (league_id, asset_id, ts); opportunity_scores(league_id, score); alerts(ts).
 

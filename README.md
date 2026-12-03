@@ -2,13 +2,13 @@
 
 A free, local Path of Exile 2 market-analysis assistant: collects public market data, tracks prices per league, flags opportunities, and lets you paper-trade strategies.
 
-> **Status:** Phase 9 (background worker and alerts) done; final testing next — see [PROJECT_STATUS.md](PROJECT_STATUS.md) and [ROADMAP.md](ROADMAP.md).
+> **Status:** v1.0.0 — all 10 phases done; final test results in [FINAL_TEST_REPORT.md](FINAL_TEST_REPORT.md) — see [PROJECT_STATUS.md](PROJECT_STATUS.md) and [ROADMAP.md](ROADMAP.md).
 
-## What it will do
+## What it does
 - Track prices and Currency Exchange ratios for every PoE2 league, strictly separated per league.
 - Detect trends and score opportunities (0–100, with confidence).
 - Same-league arbitrage, build-demand signals, alerts (optional Discord), paper trading and a strategy simulator.
-- Open the exact trade-site search and copy the whisper — **you** make every trade. No auto-buying or in-game automation (see [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) D-001).
+- **You** make every trade: trade-site links and copy-whisper are not built yet (they need trade2 listing data). No auto-buying or in-game automation (see [TECHNICAL_DECISIONS.md](TECHNICAL_DECISIONS.md) D-001).
 
 ## Data sources
 - [poe.ninja](https://poe.ninja/poe2) PoE2 economy data (unofficial public API, hourly)
@@ -30,7 +30,7 @@ py -3.13 -m venv .venv
 
 Optional settings: copy `.env.example` to `.env`. Set `DISCORD_WEBHOOK_URL` there to get alerts in Discord (optional; never shown or logged).
 
-Windows one-click: `start_all.bat` opens the dashboard and the background worker (`start_dashboard.bat` / `start_worker.bat` each run `alembic upgrade head` first). The worker collects poe.ninja and CX hourly, leagues every 6 h, checks watchlists every 5 min and backs up the DB daily.
+Windows one-click: `start_all.bat` runs `alembic upgrade head` once, then opens the dashboard and the background worker in windows that stay open (`start_dashboard.bat` / `start_worker.bat` also work alone and migrate first). The worker collects poe.ninja and CX hourly, leagues every 6 h, checks watchlists every 5 min and backs up the DB daily.
 
 Restore a backup (stop the worker first; the current DB is backed up before it is replaced):
 
