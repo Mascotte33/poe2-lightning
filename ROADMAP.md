@@ -69,11 +69,11 @@ Acceptance: arbitrage never compares across leagues (test).
 
 ## Phase 7 — Portfolio and Paper Trading  → v0.6.0
 Depends on: Phase 5
-- [ ] Portfolio manager (manual entries)
-- [ ] Virtual balances in Divine (Exalted secondary)
-- [ ] Simulated transactions
-- [ ] Strategy simulator with no look-ahead, slippage/spread estimates
-- [ ] Performance analytics (return, drawdown, win rate, …); unvalidated when data is insufficient
+- [x] Portfolio manager (manual entries)
+- [x] Virtual balances in Divine (Exalted secondary)
+- [x] Simulated transactions
+- [x] Strategy simulator with no look-ahead, slippage/spread estimates
+- [x] Performance analytics (return, drawdown, win rate, …); unvalidated when data is insufficient
 Acceptance: look-ahead test; P&L arithmetic tests.
 
 ## Phase 8 — Dashboard  → v0.7.0

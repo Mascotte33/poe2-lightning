@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.6.0] — 2026-12-03 — Phase 7: Portfolio and Paper Trading
+- **Files:** poe2_lightning/portfolio.py, paper.py, models.py (5 tables), migrations/versions/0002_portfolio_and_paper_trading.py, tests/test_phase7.py, tests/test_foundation.py (table list), version bump, docs (ARCHITECTURE package layout now describes the flat modules).
+- **Features:** `portfolio`: league-scoped portfolios, manual `record` entries (+/- quantity, balance can't go below zero, portfolio must be in the league), `divine_rates` (newest poe.ninja value converted through the Divine line of the same reference currency, else the newest CX pair against Divine; STALE/ESTIMATED inputs carried through), `balances` in Divine with an Exalted view and flags (STALE, ESTIMATED, UNPRICED, NO_EXALTED_RATE). `paper`: `simulate` (strategy sees only points up to now, order fills at the next point's price moved by half the spread + slippage), `trend_strategy`, `performance` (return %, max drawdown %, win rate; `unvalidated` under 5 round trips or 24 points), `run_paper` stores a SIMULATED session and its fills, `paper_balances` values virtual cash + holdings. Schema: portfolio, portfolio_balances, transactions, paper_trading_sessions, simulated_transactions; children use composite FKs (parent_id, league_id) so the DB rejects cross-league links; paper tables CHECK quality_status = 'SIMULATED'. Migration 0002 (upgrade/downgrade/upgrade verified).
+- **Bugs fixed:** —
+- **Tests executed:** 9 new (manual entries + Divine/Exalted valuation, CX fallback with STALE/UNPRICED, flag arithmetic, no look-ahead, P&L arithmetic with costs, drawdown/win rate, stored SIMULATED run + balances ignoring rows after `now`, league isolation incl. DB-level composite FK rejection, SIMULATED CHECK). Fixtures and temp DBs only.
+- **Test results:** 100 passed.
+
 ## [0.5.0] — 2026-12-03 — Phase 6: Build Tracker and Arbitrage
 - **Files:** poe2_lightning/builds.py, signals.py, market.py (shared `_freshness` helper, `_series_by_asset` name filter), tests/test_phase6.py, tests/fixtures/pob_pobbin_bVP8zkO37UC4.txt (a real build code fetched once from pobb.in), version bump, docs.
 - **Format verification:** PoB (PoE2) code = URL-safe base64 of zlib-deflated XML, root `<PathOfBuilding2>` (PathOfBuilding-PoE2 ImportTab.lua). Raw-code URLs from PoB's BuildSiteTools.lua: `https://pobb.in/pob/<id>` (verified with a real fetch) and `https://pastebin.com/raw/<id>` (from PoB source only).

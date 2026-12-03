@@ -1,6 +1,6 @@
 [project]
 name = "poe2-lightning"
-version = "0.5.0"
+version = "0.6.0"
 description = "Local PoE2 market-analysis assistant (no trade automation)"
 requires-python = ">=3.13"
 dependencies = [

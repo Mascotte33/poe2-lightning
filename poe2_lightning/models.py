@@ -3,7 +3,7 @@
 from datetime import datetime
 from enum import StrEnum
 
-from sqlalchemy import JSON, Enum, ForeignKey, Index, String, UniqueConstraint
+from sqlalchemy import JSON, CheckConstraint, Enum, ForeignKey, ForeignKeyConstraint, Index, String, UniqueConstraint
 from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 
 
@@ -125,3 +125,75 @@ class MarketSnapshot(Base):
     record_count: Mapped[int]
     raw_hash: Mapped[str] = mapped_column(String(64))
     extra: Mapped[dict | None] = mapped_column(JSON)
+
+
+# --- Phase 7: portfolio (manual entries) and paper trading (always SIMULATED). Values in Divine (D-007). ---
+# Children carry (parent_id, league_id) as a composite FK, so a row can never point at another league's parent.
+
+
+class Portfolio(Base):
+    __tablename__ = "portfolio"
+    __table_args__ = (UniqueConstraint("league_id", "name"), UniqueConstraint("id", "league_id"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    league_id: Mapped[int] = mapped_column(ForeignKey("leagues.id"), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[datetime]
+
+
+class PortfolioBalance(Base):
+    """Current quantity of one asset held in a portfolio; kept in step with `transactions`."""
+
+    __tablename__ = "portfolio_balances"
+    __table_args__ = (UniqueConstraint("portfolio_id", "asset_id"),
+                      ForeignKeyConstraint(["portfolio_id", "league_id"], ["portfolio.id", "portfolio.league_id"]))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    league_id: Mapped[int] = mapped_column(ForeignKey("leagues.id"), index=True)
+    portfolio_id: Mapped[int]
+    asset_id: Mapped[int] = mapped_column(ForeignKey("assets.id"))
+    quantity: Mapped[float]
+
+
+class Transaction(Base):
+    """A manual entry by the user (the tool never trades, D-001). quantity > 0 adds, < 0 removes."""
+
+    __tablename__ = "transactions"
+    __table_args__ = (ForeignKeyConstraint(["portfolio_id", "league_id"], ["portfolio.id", "portfolio.league_id"]),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    league_id: Mapped[int] = mapped_column(ForeignKey("leagues.id"), index=True)
+    portfolio_id: Mapped[int] = mapped_column(index=True)
+    ts: Mapped[datetime]
+    asset_id: Mapped[int] = mapped_column(ForeignKey("assets.id"))
+    quantity: Mapped[float]
+    price_divine: Mapped[float | None]  # per unit, as the user entered it
+    note: Mapped[str | None] = mapped_column(String(200))
+
+
+class PaperTradingSession(Base):
+    __tablename__ = "paper_trading_sessions"
+    __table_args__ = (UniqueConstraint("id", "league_id"), CheckConstraint("quality_status = 'SIMULATED'"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    league_id: Mapped[int] = mapped_column(ForeignKey("leagues.id"), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[datetime]
+    starting_divine: Mapped[float]
+    params: Mapped[dict | None] = mapped_column(JSON)  # strategy, costs, asset, as run
+    quality_status: Mapped[QualityStatus] = mapped_column(_enum(QualityStatus), default=QualityStatus.SIMULATED)
+
+
+class SimulatedTransaction(Base):
+    __tablename__ = "simulated_transactions"
+    __table_args__ = (
+        ForeignKeyConstraint(["session_id", "league_id"],
+                             ["paper_trading_sessions.id", "paper_trading_sessions.league_id"]),
+        CheckConstraint("quality_status = 'SIMULATED'"),
+        Index("ix_simulated_transactions_session_ts", "session_id", "ts"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    league_id: Mapped[int] = mapped_column(ForeignKey("leagues.id"), index=True)
+    session_id: Mapped[int]
+    ts: Mapped[datetime]
+    asset_id: Mapped[int] = mapped_column(ForeignKey("assets.id"))
+    quantity: Mapped[float]  # > 0 buy, < 0 sell
+    price_divine: Mapped[float]  # fill price per unit, costs included
+    cost_divine: Mapped[float]  # ESTIMATED spread + slippage paid on this fill
+    quality_status: Mapped[QualityStatus] = mapped_column(_enum(QualityStatus), default=QualityStatus.SIMULATED)

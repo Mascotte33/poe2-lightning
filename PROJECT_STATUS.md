@@ -1,8 +1,8 @@
 # Project Status — poe2-lightning
 
-- **Current phase:** Phase 6 complete → Phase 7 (Portfolio and Paper Trading) next
+- **Current phase:** Phase 7 complete → Phase 8 (Dashboard) next
 - **Current task:** none in progress
-- **Overall progress:** ~55%
+- **Overall progress:** ~65%
 - **Last update:** 2026-12-03
 
 ## Completed phases
@@ -12,9 +12,10 @@
 - Phase 4 — Data Source Integrations (v0.3.0)
 - Phase 5 — Market Scanner and Analytics (v0.4.0)
 - Phase 6 — Build Tracker and Arbitrage (v0.5.0)
+- Phase 7 — Portfolio and Paper Trading (v0.6.0)
 
 ## Remaining phases
-7 Portfolio & Paper Trading · 8 Dashboard · 9 Worker & Alerts · 10 Final Testing
+8 Dashboard · 9 Worker & Alerts · 10 Final Testing
 
 ## Completed features
 - Verified data sources and limits (docs/ARCHITECTURE.md)
@@ -27,18 +28,19 @@
 - League-scoped market reads: categories by source, paginated price history and latest snapshot, CX currency analysis (ratios, spread, volume)
 - Trend detection, Opportunity Score 0–100 with confidence (lowered by stale/missing/estimated data), ESTIMATED linear forecast
 - PoB build import (pasted code, pobb.in, pastebin), build watch of a build's uniques, demand signals, same-league CX vs poe.ninja arbitrage, confidence indicators
+- League-scoped portfolio with manual entries, holdings valued in Divine (Exalted view) with STALE/ESTIMATED/UNPRICED flags; paper trading (no look-ahead, next-point fills with ESTIMATED spread/slippage, SIMULATED fills stored), return/drawdown/win rate flagged unvalidated on thin data
 
 ## Incomplete features
-- Portfolio, dashboard, worker/scheduler, alerts (Phase 7+)
+- Dashboard, worker/scheduler, alerts (Phase 8+)
 
 ## Known bugs
 - None
 
 ## Failed tests
-- None (91/91 passing)
+- None (100/100 passing)
 
 ## Blocked tasks
 - None
 
 ## Exact next action
-Phase 7: portfolio manager with manual entries (league-scoped), virtual balances in Divine.
+Phase 8: Streamlit dashboard skeleton with an always-visible league selector, reading through `league_select`.

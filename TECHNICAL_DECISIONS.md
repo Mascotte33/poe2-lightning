@@ -36,3 +36,13 @@ Settled decisions. Do not reopen without a clear new reason.
 ## D-008 — Naming and publishing
 - Project, package and User-Agent named **poe2-lightning** (overrides the spec's `poe2-trading-assistant`). Public GitHub repo `Mascotte33/poe2-lightning`, branches `main` (stable) and `develop`. Semantic versioning starting at 0.1.0.
 - User-Agent: `poe2-lightning/<version> (+https://github.com/Mascotte33/poe2-lightning)` — no personal contact details.
+
+## D-009 — League isolation in the DB for portfolio and paper tables
+- **Decision:** Child rows (balances, transactions, simulated fills) reference their parent by (parent_id, league_id); paper tables CHECK quality_status = 'SIMULATED'.
+- **Reason:** A child can't point at another league's portfolio or session even if app code has a bug; paper rows can't be mistaken for real data.
+- **Files:** poe2_lightning/models.py, migrations/versions/0002_portfolio_and_paper_trading.py.
+
+## D-010 — Paper fills at the next point
+- **Decision:** A strategy decides on points up to i; its order fills at point i+1's price, worsened by half the spread plus slippage (ESTIMATED 2% / 0.5% defaults).
+- **Reason:** No look-ahead and no free fills at the price that triggered the signal.
+- **Files:** poe2_lightning/paper.py.

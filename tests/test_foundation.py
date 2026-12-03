@@ -23,7 +23,8 @@ from poe2_lightning.models import (
 )
 
 NOW = datetime(2026, 1, 1, tzinfo=UTC)
-TABLES = {"leagues", "data_sources", "source_status", "assets", "price_history", "currency_rates", "market_snapshots"}
+TABLES = {"leagues", "data_sources", "source_status", "assets", "price_history", "currency_rates", "market_snapshots",
+          "portfolio", "portfolio_balances", "transactions", "paper_trading_sessions", "simulated_transactions"}
 
 
 @pytest.fixture(autouse=True)

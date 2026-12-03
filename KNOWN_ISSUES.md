@@ -17,9 +17,8 @@
 - Trade execution: intentionally not built (TECHNICAL_DECISIONS D-001).
 
 ## Incomplete features
-- Everything from Phase 7 onward (see ROADMAP.md).
+- Everything from Phase 8 onward (see ROADMAP.md).
 - Logging setup is per process: the first component to call `setup_logging` names the log file.
-
 - League flags are derived from names (`HC ` prefix, `Standard`/`Hardcore`); the trade2 leagues list carries no flags. Private leagues are never in that list, so they are not registered yet.
 - Default league: when two softcore leagues first appear in the same sync, the one GGG lists first wins (both have the same `first_seen`).
 - Collectors run only when called; scheduling arrives with the worker (Phase 9).
@@ -27,7 +26,9 @@
 - Opportunity Score liquidity uses one absolute volume scale (10 000 in the reference currency) for every category; uniques may rank low on liquidity (`ponytail:` in analytics.py).
 - Trend and forecast are a straight-line fit over the window; they do not model league-start decay or patches. Forecasts are ESTIMATED only.
 - `currency_analysis` and `scan` aggregate in Python before paginating; fine for hundreds of assets per league.
-- CX currency analysis reports ratios in the pair's own base/quote; no conversion to Divine yet.
+- CX currency analysis reports ratios in the pair's own base/quote; Divine values come from `portfolio.divine_rates` (poe.ninja first, else the newest CX pair against Divine). Assets with neither are listed UNPRICED, never guessed.
+- Paper trading replays only poe.ninja rows already in Divine (`reference_currency = divine`, `ponytail:` in paper.py); one asset per run, all-in/all-out trend strategy. Spread 2% and slippage 0.5% are ESTIMATED defaults, not measured. Results with < 5 round trips or < 24 points are `unvalidated`.
+- Portfolio balances are what the user records; nothing reconciles them with the game (D-001).
 - Build import: pastebin raw URL comes from PoB's source and is not verified live; other build sites (poe.ninja, maxroll, …) are rejected — paste the PoB code instead. Builds are parsed, not stored.
 - Demand signals need listing counts, so only poe.ninja unique categories qualify; exchange currency rows carry volume, not listings.
 - Arbitrage is indicative: both sides are hourly aggregates, not a live order book. CX↔poe.ninja mapping covers 4 currencies (divine, exalted, chaos, alch; `ponytail:` in signals.py); WIDE_SPREAD (>10%) and LOW_VOLUME (<10) thresholds are fixed for every pair.
