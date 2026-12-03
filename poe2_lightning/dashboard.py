@@ -1,0 +1,235 @@
+"""Streamlit dashboard (D-006). Run from the repo root: python -m streamlit run poe2_lightning/dashboard.py
+
+Read-mostly view over the existing read functions. Every league-dependent page reads with the sidebar league's id.
+No trade execution or automation (D-001).
+"""
+from pathlib import Path
+
+import plotly.express as px
+import streamlit as st
+from sqlalchemy import inspect, select
+
+from poe2_lightning import builds, db, market, paper, portfolio, signals
+from poe2_lightning import ui_strings as T
+from poe2_lightning.analytics import FRESHNESS_FACTOR, LIQUID_VOLUME, MIN_POINTS
+from poe2_lightning.config import settings
+from poe2_lightning.http import Client
+from poe2_lightning.ingest import SOURCES, source_freshness
+from poe2_lightning.leagues import default_league, league_select
+from poe2_lightning.models import Asset, DataSource, League, PaperTradingSession, Portfolio, SourceStatus
+
+PAGE_SIZE = 50
+GLOBAL_SOURCES = {"trade2_leagues", "cx_history"}  # collected once for all leagues (league_id NULL)
+
+
+@st.cache_resource
+def _engine(url):
+    return db.make_engine(url)
+
+
+def _paging(key):
+    n = st.number_input(T.PAGE, min_value=1, value=1, step=1, key=key)
+    return dict(limit=PAGE_SIZE, offset=(int(n) - 1) * PAGE_SIZE)
+
+
+def _table(rows):
+    if not rows:
+        st.info(T.NO_DATA)
+        return
+    st.dataframe([{k: str(v) if isinstance(v, (dict, list)) else v for k, v in r.items()} for r in rows],
+                 hide_index=True)
+
+
+def _category(key):
+    c = st.selectbox(T.CATEGORY, [T.ALL] + list(market.CATEGORY_SOURCE), key=key)
+    return None if c == T.ALL else c
+
+
+def _asset(s, lg, key):
+    """Asset id picked from what this league has prices for, or None."""
+    names = {r["asset_id"]: f'{r["name"]} ({r["category"]})'
+             for r in market.market_snapshot(s, lg, limit=market.MAX_PAGE)}
+    return st.selectbox(T.ASSET, list(names), format_func=names.get, key=key) if names else None
+
+
+def overview(s, lg):
+    st.subheader(T.FRESHNESS)
+    st.dataframe([dict(source=n, scope="all leagues" if n in GLOBAL_SOURCES else "this league",
+                       freshness=source_freshness(s, n, None if n in GLOBAL_SOURCES else lg)) for n in SOURCES],
+                 hide_index=True)
+    st.subheader(T.CATALOG)
+    st.dataframe(market.categories(s), hide_index=True)
+
+
+def snapshot(s, lg):
+    st.caption(T.STATUS_NOTE)
+    _table(market.market_snapshot(s, lg, _category("snap_cat"), **_paging("snap_page")))
+
+
+def history(s, lg):
+    aid = _asset(s, lg, "hist_asset")
+    if aid is None:
+        return st.info(T.NO_DATA)
+    rows = market.price_history(s, lg, aid, limit=market.MAX_PAGE)
+    st.plotly_chart(px.line(x=[r["ts"] for r in rows], y=[r["value"] for r in rows],
+                            labels=dict(x="time", y=rows[0]["reference_currency"])))
+    st.caption(T.STATUS_NOTE)
+    _table(rows)
+
+
+def exchange(s, lg):
+    st.caption(T.STATUS_NOTE)
+    _table(market.currency_analysis(s, lg, st.number_input(T.HOURS, 1, 720, 24), **_paging("cx_page")))
+
+
+def scanner(s, lg):
+    _table(market.scan(s, lg, _category("scan_cat"), **_paging("scan_page")))
+
+
+def forecast(s, lg):
+    st.warning(T.ESTIMATED_NOTE)
+    aid = _asset(s, lg, "fc_asset")
+    if aid is None:
+        return st.info(T.NO_DATA)
+    f = market.forecast(s, lg, aid, st.number_input(T.HORIZON, 1, 168, 24))
+    if f is None:
+        return st.info(T.NO_FORECAST)
+    st.json(f)
+
+
+def demand(s, lg):
+    _table(signals.demand_signals(s, lg, _category("dem_cat"), **_paging("dem_page")))
+
+
+def arbitrage(s, lg):
+    st.caption(T.ARB_NOTE)
+    _table(signals.arbitrage(s, lg))
+
+
+def build_tracker(s, lg):
+    text = st.text_area(T.BUILD_INPUT)
+    if st.button(T.BUILD_IMPORT) and text.strip():
+        try:
+            b = builds.import_build(text.strip(), Client())
+        except Exception as e:  # untrusted paste/link: any decode or fetch failure is a user-facing message
+            return st.error(T.BUILD_ERROR.format(e))
+        st.json({k: v for k, v in b.items() if k != "items"})
+        st.subheader(T.BUILD_UNIQUES)
+        _table(signals.build_watch(s, lg, b))
+
+
+def portfolios(s, lg):
+    with st.form("new_portfolio"):
+        name = st.text_input(T.PORTFOLIO_NAME)
+        if st.form_submit_button(T.PORTFOLIO_CREATE) and name.strip():
+            portfolio.create_portfolio(s, lg, name.strip())
+    ps = {p.id: p.name for p in s.scalars(league_select(Portfolio, lg))}
+    if not ps:
+        return st.info(T.NO_PORTFOLIO)
+    pid = st.selectbox(T.PORTFOLIO_PICK, list(ps), format_func=ps.get)
+    aid = _asset(s, lg, "pf_asset")
+    if aid is not None:
+        with st.form("record"):
+            qty, note = st.number_input(T.QUANTITY, value=0.0), st.text_input(T.NOTE)
+            if st.form_submit_button(T.RECORD):
+                try:
+                    portfolio.record(s, lg, pid, aid, qty, note=note or None)
+                except ValueError as e:
+                    st.error(T.RECORD_ERROR.format(e))
+    v = portfolio.balances(s, lg, pid)
+    c1, c2 = st.columns(2)
+    c1.metric(T.TOTAL_DIVINE, v["total_divine"])
+    c2.metric(T.TOTAL_EXALTED, v["total_exalted"])
+    st.caption(T.STATUS_NOTE)
+    _table(v["rows"])
+
+
+def paper_trading(s, lg):
+    st.warning(T.SIMULATED_NOTE)
+    aid = _asset(s, lg, "pp_asset")
+    if aid is not None:
+        start = st.number_input(T.STARTING, 1.0, value=100.0)
+        window = st.number_input(T.WINDOW, MIN_POINTS, 168, 6)
+        if st.button(T.RUN):
+            r = paper.run_paper(s, lg, aid, "trend", start, int(window))
+            st.subheader(T.PERFORMANCE)
+            st.json(r["performance"])
+            _table(r["trades"])
+    runs = {p.id: f"#{p.id} {p.name} {p.created_at:%Y-%m-%d %H:%M}"
+            for p in s.scalars(league_select(PaperTradingSession, lg))}
+    if runs:
+        st.subheader(T.SESSIONS)
+        sid = st.selectbox(T.SESSION_PICK, list(runs), format_func=runs.get)
+        b = paper.paper_balances(s, lg, sid)
+        st.json({k: v for k, v in b.items() if k != "rows"})
+        _table(b["rows"])
+
+
+def compare(s, _lg):
+    st.info(T.COMPARE_NOTE)
+    assets = dict(s.execute(select(Asset.id, Asset.name).order_by(Asset.name)).all())
+    if not assets:
+        return st.info(T.NO_DATA)
+    aid = st.selectbox(T.ASSET, list(assets), format_func=assets.get, key="cmp_asset")
+    rows = [dict(league=lg.name, **(market.price_history(s, lg.id, aid, limit=1) or [{}])[0])
+            for lg in s.scalars(select(League).order_by(League.id))]
+    _table(rows)
+
+
+def health(s, _lg):
+    st.caption(T.HEALTH_NOTE)
+    q = (select(SourceStatus, DataSource.name, League.name).join(DataSource, DataSource.id == SourceStatus.source_id)
+         .outerjoin(League, League.id == SourceStatus.league_id).order_by(DataSource.name, League.name))
+    _table([dict(source=src, league=lg or "all leagues", last_attempt=st_.last_attempt,
+                 last_success=st_.last_success, consecutive_failures=st_.consecutive_failures,
+                 rate_limited_until=st_.rate_limited_until, last_error=st_.last_error)
+            for st_, src, lg in s.execute(q)])
+
+
+def settings_page(_s, _lg):
+    if st.button(T.BACKUP):
+        path = db.backup_db(Path(settings.db_url.removeprefix("sqlite:///")))
+        if path:
+            st.success(T.BACKUP_DONE.format(path))
+        else:
+            st.info(T.BACKUP_NONE)
+    st.subheader(T.THRESHOLDS)
+    st.dataframe([dict(name=f"freshness {n} (s)", value=v[2]) for n, v in SOURCES.items()]
+                 + [dict(name="arbitrage WIDE_SPREAD_PCT", value=signals.WIDE_SPREAD_PCT),
+                    dict(name="arbitrage LOW_VOLUME", value=signals.LOW_VOLUME),
+                    dict(name="paper SPREAD_PCT (ESTIMATED)", value=paper.SPREAD_PCT),
+                    dict(name="paper SLIPPAGE_PCT (ESTIMATED)", value=paper.SLIPPAGE_PCT),
+                    dict(name="score LIQUID_VOLUME", value=LIQUID_VOLUME)]
+                 + [dict(name=f"score freshness factor {k}", value=v) for k, v in FRESHNESS_FACTOR.items()],
+                 hide_index=True)
+    st.subheader(T.RESOURCES)
+    st.dataframe([dict(name=n, value=str(getattr(settings, n)))
+                  for n in ("data_dir", "log_dir", "backup_dir", "backup_keep", "log_level")], hide_index=True)
+    st.info(T.DEFERRED)
+
+
+PAGES = {T.OVERVIEW: overview, T.SNAPSHOT: snapshot, T.HISTORY: history, T.CX: exchange, T.SCANNER: scanner,
+         T.FORECAST: forecast, T.DEMAND: demand, T.ARBITRAGE: arbitrage, T.BUILDS: build_tracker,
+         T.PORTFOLIO: portfolios, T.PAPER: paper_trading, T.COMPARE: compare, T.HEALTH: health,
+         T.SETTINGS: settings_page}
+
+
+def main():
+    st.set_page_config(page_title=T.TITLE, layout="wide")
+    engine = _engine(settings.db_url)
+    if not inspect(engine).has_table(League.__tablename__):
+        return st.warning(T.NO_LEAGUES)
+    with db.make_session(engine)() as s:
+        leagues = {lg.id: lg.name for lg in s.scalars(select(League).order_by(League.id))}
+        if not leagues:
+            return st.warning(T.NO_LEAGUES)
+        dflt = default_league(s)
+        ids = list(leagues)
+        lg = st.sidebar.selectbox(T.LEAGUE, ids, index=ids.index(dflt.id) if dflt else 0, format_func=leagues.get)
+        page = st.sidebar.radio(T.PAGE_SELECT, list(PAGES))
+        st.title(f"{page} · {leagues[lg]}")
+        PAGES[page](s, lg)
+
+
+if __name__ == "__main__":  # streamlit runs the script as __main__; importing (tests) does not start the app
+    main()

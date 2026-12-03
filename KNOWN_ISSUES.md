@@ -17,7 +17,11 @@
 - Trade execution: intentionally not built (TECHNICAL_DECISIONS D-001).
 
 ## Incomplete features
-- Everything from Phase 8 onward (see ROADMAP.md).
+- Everything from Phase 9 onward (see ROADMAP.md).
+- Dashboard: 14 pages, not the 19 the spec lists; only pages backed by existing modules were built. Watchlists, alerts and threshold editing wait for Phase 9 (no tables yet); Settings shows thresholds and resource settings read-only (resources are set via `POE2L_*` env / `.env`).
+- Dashboard trade actions ("Open on trade site", "Copy whisper") are not built: they need trade2 listing data (listing ids, seller, price), which nothing collects yet. No URL or whisper format is guessed.
+- Dashboard League comparison is informational only; cross-league price differences are not arbitrage.
+- Dashboard Build tracker fetches pobb.in/pastebin links live when a link (not a code) is pasted.
 - Logging setup is per process: the first component to call `setup_logging` names the log file.
 - League flags are derived from names (`HC ` prefix, `Standard`/`Hardcore`); the trade2 leagues list carries no flags. Private leagues are never in that list, so they are not registered yet.
 - Default league: when two softcore leagues first appear in the same sync, the one GGG lists first wins (both have the same `first_seen`).

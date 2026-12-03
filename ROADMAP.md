@@ -78,12 +78,12 @@ Acceptance: look-ahead test; P&L arithmetic tests.
 
 ## Phase 8 — Dashboard  → v0.7.0
 Depends on: Phases 5–7
-- [ ] 19 pages + System Health; dark theme; league selector always visible
-- [ ] Charts and tables (Plotly), pagination
-- [ ] Freshness / source / estimated / simulated indicators
-- [ ] Settings: watchlists, thresholds, backups, resource settings
-- [ ] Trade actions: "Open on trade site" + "Copy whisper" (D-001)
-- [ ] UI strings in one module
+- [x] Pages + System Health; dark theme; league selector always visible — 14 pages, each backed by an existing module; pages without data behind them were not built (KNOWN_ISSUES)
+- [x] Charts and tables (Plotly), pagination
+- [x] Freshness / source / estimated / simulated indicators
+- [x] Settings: backups (button), thresholds and resource settings (read-only) — watchlists and threshold editing deferred to Phase 9
+- [ ] Trade actions: "Open on trade site" + "Copy whisper" (D-001) — **deferred**: needs trade2 listing data, not collected yet
+- [x] UI strings in one module
 Acceptance: pages load against a fixture DB; selected league filters all league-dependent pages.
 
 ## Phase 9 — Background Worker and Alerts  → v0.8.0
@@ -94,6 +94,7 @@ Depends on: Phase 4 (worker), Phase 5 (alerts)
 - [ ] Optional Discord webhook
 - [ ] Scheduled backups with integrity check, retention, tested restore
 - [ ] System Health monitor
+- [ ] Watchlists + threshold editing in Settings (deferred from Phase 8)
 - [ ] start_dashboard.bat / start_worker.bat / start_all.bat
 Acceptance: worker crash/restart tests; restore test; failed delivery never reported as delivered.
 
