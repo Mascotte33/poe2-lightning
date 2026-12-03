@@ -1,10 +1,11 @@
-# Final Test Report — poe2-lightning v1.0.0
+# Final Test Report — poe2-lightning v1.0.0, updated for v1.1.0
 
 Date: 2026-12-03 · Branch: `develop` · Python 3.13 · Windows 11.
-Every test uses recorded fixtures and temporary SQLite DBs. No live API call was made.
+Every test uses recorded fixtures and temporary SQLite DBs. The only live calls are the v1.1.0 smoke run (§6), made by a script outside the repo on a scratch DB.
 
 ## 1. Full test run
-- `python -m pytest`: **136 passed** in about 20 s. The suite covers foundation, leagues, collectors, analytics, phases 6, 7 and 9, the dashboard, and end-to-end.
+- v1.1.0: `python -m pytest`: **143 passed** in about 22 s (7 new: retention, backoff, thresholds, restore UI, trade listings).
+- v1.0.0: `python -m pytest`: **136 passed** in about 20 s. The suite covers foundation, leagues, collectors, analytics, phases 6, 7 and 9, the dashboard, and end-to-end.
 - New in Phase 10: `tests/test_e2e.py`. It runs the whole flow on one DB:
   - `alembic upgrade head` on a fresh temp DB.
   - `worker.build` registers every job plus the heartbeat.
@@ -27,7 +28,7 @@ Every test uses recorded fixtures and temporary SQLite DBs. No live API call was
 | Peak RAM (working set) | 78 MB after imports, 82 MB after 25 cycles |
 | Dashboard | 14 pages in AppTest in under 4 s on top of the worker run. The slowest single page is about 0.65 s. |
 | DB size | 216 KiB right after migrations. Each new hourly ninja cycle adds 1.8 KiB for 5 price rows plus 2 snapshots, about 0.27 KiB per row including indexes. Identical payloads add nothing (`raw_hash` dedupe). |
-| DB growth, live (**ESTIMATED**) | 6 active leagues × 23 poe.ninja types × ~50 lines (assumed) × 0.27 KiB ≈ 1.8 MB per hour, so roughly **40 MB per day**. CX hourly rates add a little more. There is no retention, so growth is unbounded (KNOWN_ISSUES). |
+| DB growth, live (**ESTIMATED**) | 6 active leagues × 23 poe.ninja types × ~50 lines (assumed) × 0.27 KiB ≈ 1.8 MB per hour, so roughly **40 MB per day**. CX hourly rates add a little more. Since v1.1.0, a daily retention job prunes price history older than `POE2L_RETENTION_DAYS` (default 90). |
 
 The figures were measured with a script (stdlib `time.process_time` and Win32 `GetProcessMemoryInfo`). The script is not part of the repo. Live load (real payload sizes, network latency) was not measured.
 
@@ -36,7 +37,18 @@ The figures were measured with a script (stdlib `time.process_time` and Win32 `G
 - Docs drift: ARCHITECTURE listed tables that were never built and missed four modules. README promised trade-site links and copy-whisper, which are not built. Both are corrected.
 
 ## 5. Deferred / not covered
-- The live end-to-end run against real APIs was not performed, by rule (tests use fixtures only).
-- Real-world DB growth is ESTIMATED; no retention or prune job exists.
+- The live run was a single smoke pass (§6), not sustained load. Real-world DB growth past one cycle is still ESTIMATED.
 - The `.bat` scripts were reviewed, not executed.
-- The open feature gaps are listed in KNOWN_ISSUES.md: trade-site links and copy-whisper, editable analytics thresholds, retry backoff, restore from the dashboard, private leagues.
+- Private leagues are not registered (KNOWN_ISSUES).
+
+## 6. Live smoke run (v1.1.0)
+2026-12-03, default league *Forbidden Rites*. Scratch DB and dirs in a temp folder (not `data/`), Discord webhook disabled. The script lives outside the repo.
+
+| Step | Result |
+|---|---|
+| alembic upgrade head | OK |
+| Leagues (trade2) | OK, 0.2 s |
+| poe.ninja, all 23 types, one league | 22 types returned rows; Omens answered "no data for league", recorded as a source failure, nothing raised. 1305 price rows in 22.1 s |
+| GGG CX, one hour | 1856 rates in 0.7 s |
+| DB size after one cycle | 1152 KiB after a WAL checkpoint, about 0.8 KiB per stored row |
+| Trade listings | **Bug found and fixed.** A `name` query for a non-unique (*Expedition Tablet*) returned HTTP 400. Non-uniques now query by base `type`. Re-run: tablet 146 listed, currency 43, both returning 10 rows with whispers; uniques by name: *Grand Spectrum* 3, *Mageblood* 6. One 429 from trade2 was absorbed by the client's retry. |

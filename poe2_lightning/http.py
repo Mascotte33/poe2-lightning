@@ -55,11 +55,12 @@ class Client:
 
     def _wait(self, host):
         now = self.clock()
+        rules = self.rules.get(host, SEED_RULES.get(host.split("/")[0], []))
         wait = self.blocked_until[host] - now
         hits = self.hits[host]
         if hits:
             wait = max(wait, hits[-1] + MIN_INTERVAL_S - now)
-        for max_hits, period in self.rules.get(host, []):
+        for max_hits, period in rules:
             recent = [t for t in hits if t > now - period]
             if len(recent) >= max(1, max_hits // 2):
                 wait = max(wait, recent[-max(1, max_hits // 2)] + period - now)
@@ -79,9 +80,14 @@ class Client:
                 until = self.clock() + (penalty or (period if cur >= max(1, max_hits // 2) else 0))
                 self.blocked_until[host] = max(self.blocked_until[host], until)
 
-    def get_bytes(self, url):
-        host = urlsplit(url).hostname
-        req = urllib.request.Request(url, headers={"User-Agent": USER_AGENT, "Accept": "application/json"})
+    def get_bytes(self, url, body=None):
+        """GET, or POST a JSON body. trade2 search and fetch have separate limit policies, so each gets its own bucket."""
+        u = urlsplit(url)
+        host = u.hostname + ("/" + u.path.split("/")[3] if u.path.startswith("/api/trade2/") else "")
+        headers = {"User-Agent": USER_AGENT, "Accept": "application/json"}
+        if body is not None:
+            body, headers["Content-Type"] = json.dumps(body).encode(), "application/json"
+        req = urllib.request.Request(url, data=body, headers=headers)
         for attempt in range(RETRIES + 1):
             self._wait(host)
             try:
@@ -103,8 +109,8 @@ class Client:
         raise SourceError(f"HTTP {status} for {url} after {RETRIES + 1} attempts", status,
                           self.blocked_until[host] if status == 429 else None)
 
-    def get_json(self, url):
+    def get_json(self, url, body=None):
         try:
-            return json.loads(self.get_bytes(url))
+            return json.loads(self.get_bytes(url, body))
         except ValueError as e:
             raise SourceError(f"malformed JSON from {url}: {e}") from e

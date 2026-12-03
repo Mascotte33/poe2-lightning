@@ -107,3 +107,15 @@ def test_hosts_are_limited_independently():
     c.get_bytes(URL)
     c.get_bytes("https://poe.ninja/x")
     assert f.slept == []
+
+
+def test_post_json_and_separate_search_fetch_buckets():
+    blocked = dict(TRADE_HEADERS, **{"X-Rate-Limit-Ip-State": "3:10:0,1:60:0,1:300:0"})  # search at half budget
+    f = Fake((200, blocked, b'{"id": "q"}'), (200, {}, b"{}"))
+    c = f.client()
+    assert c.get_json("https://www.pathofexile.com/api/trade2/search/poe2/X", {"query": {}}) == {"id": "q"}
+    req = f.requests[0][1]
+    assert req.get_method() == "POST" and req.data == b'{"query": {}}'
+    assert req.get_header("Content-type") == "application/json"
+    c.get_json("https://www.pathofexile.com/api/trade2/fetch/a?query=q")  # fetch is not held by the search block
+    assert f.slept == [] and f.requests[1][1].get_method() == "GET"

@@ -51,3 +51,8 @@ Settled decisions. Do not reopen without a clear new reason.
 - **Decision:** A heartbeat row is the worker lock (a new worker refuses while it is fresh, takes over when stale or cleanly stopped). An alert is DELIVERED only after a 2xx webhook response; anything else counts as an attempt and ends FAILED after 3.
 - **Reason:** No duplicate collection from two workers; the alert history never claims a delivery that did not happen.
 - **Files:** poe2_lightning/worker.py, poe2_lightning/alerts.py.
+
+## D-012 — Trade listings on demand, whisper copied by the user
+- **Decision:** Live trade2 listings are fetched only when the user clicks "Find listings" on the History page (anonymous search + fetch, cheapest 10, online sellers). Each listing's `whisper` string from GGG is shown in a code block whose copy button copies it; the user pastes it in game. Nothing is sent, bought or automated (D-001). The trade-site search link is shown labelled UNVERIFIED because the page sits behind a browser check.
+- **Reason:** No scheduled trade2 polling (tight limits, penalties up to 1 h, shared IP with the user's own browsing); the whisper text comes from GGG, so no format is guessed.
+- **Files:** poe2_lightning/trade.py, poe2_lightning/http.py (POST + per-endpoint trade2 buckets), poe2_lightning/dashboard.py.

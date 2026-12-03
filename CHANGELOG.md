@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.1.0] — 2026-12-03 — Gap fixes
+- **Files:** poe2_lightning/trade.py (new), tuning.py (new), http.py, alerts.py, worker.py, config.py, dashboard.py, ui_strings.py, tests/test_trade.py (new), tests/fixtures/trade2_search.json and trade2_fetch.json (new, anonymized), tests/test_http.py, test_collectors.py, test_dashboard.py, test_phase9.py, version bump, docs (README, ROADMAP, KNOWN_ISSUES, TECHNICAL_DECISIONS D-012, FINAL_TEST_REPORT, PROJECT_STATUS).
+- **Features:**
+  - Trade listings on the Price history page. On a click, the app runs a trade2 search and fetch in the selected league: the cheapest 10 online listings, each with price, seller, listing time and a ready-made whisper. The whisper sits in a code block with a copy button, and the user pastes it in game themselves. There is also a link to the trade site, marked UNVERIFIED. No trade execution, login or POESESSID is involved (D-001, D-012).
+  - The HTTP client supports POST and keeps separate trade2 rate-limit buckets for each endpoint.
+  - Retention: a daily worker job prunes price history older than `POE2L_RETENTION_DAYS` (default 90; 0 keeps everything).
+  - Analytics thresholds are editable in Settings. Overrides are stored in `data/thresholds.json`, and per-source freshness is stored in the DB.
+  - Alert delivery retries use exponential backoff (5, then 10 minutes).
+  - Restore from System Health, which is refused while the worker runs.
+- **Bugs fixed:** trade2 returns 400 for a `name` query on a non-unique item. Found in the live smoke run; non-uniques are now searched by base `type`.
+- **Tests executed:** 7 new (retention prune, backoff schedule, thresholds save/load/reject, restore from the dashboard, trade search→fetch on recorded responses, non-unique queried by type, listings shown with whispers in the dashboard). Fixtures and temp DBs only; plus one live smoke run outside the suite (FINAL_TEST_REPORT §6).
+- **Test results:** 143 passed.
+
 ## [1.0.0] — 2026-12-03 — Phase 10: Final Testing
 - **Files:** tests/test_e2e.py, start_all.bat, FINAL_TEST_REPORT.md, README.md, docs/ARCHITECTURE.md, KNOWN_ISSUES.md, ROADMAP.md, PROJECT_STATUS.md, version bump (pyproject.toml, poe2_lightning/__init__.py).
 - **Features:** end-to-end check on one fixture DB (alembic head → `worker.build` → leagues/ninja/CX/alerts/backup jobs with a fake client → all 14 dashboard pages). Verified league separation, source failure handling, recovery and the Windows scripts. Measured CPU, RAM and DB growth (FINAL_TEST_REPORT.md; live growth ESTIMATED). Docs synchronised with the code.

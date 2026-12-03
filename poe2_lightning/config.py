@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     backup_dir: Path = ROOT / "backups"
     log_level: str = "INFO"
     backup_keep: int = 7
+    retention_days: int = 90  # price_history / currency_rates / market_snapshots older than this are pruned; 0 = keep all
     discord_webhook_url: SecretStr = Field(SecretStr(""), validation_alias="DISCORD_WEBHOOK_URL")  # never logged or shown
 
     @property

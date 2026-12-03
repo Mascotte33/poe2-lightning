@@ -17,15 +17,15 @@
 - Trade execution: intentionally not built (TECHNICAL_DECISIONS D-001).
 
 ## Incomplete features
-- Dashboard: 14 pages, not the 19 the spec lists; only pages backed by existing modules were built. Phase 9 added an Alerts page and watchlists in Settings. Analytics thresholds (score, freshness, arbitrage) are code constants and stay read-only; only watchlist price thresholds are editable. Resource settings are read-only (resources are set via `POE2L_*` env / `.env`).
-- Dashboard trade actions ("Open on trade site", "Copy whisper") are not built: they need trade2 listing data (listing ids, seller, price), which nothing collects yet. No URL or whisper format is guessed.
+- Dashboard: 14 pages, not the 19 the spec lists; only pages backed by existing modules were built. Phase 9 added an Alerts page and watchlists in Settings. Analytics thresholds (arbitrage, paper spread/slippage, score liquidity and freshness factors) and per-source freshness are editable in Settings; overrides live in `data/thresholds.json` (dashboard only; the worker uses source freshness from the DB). Resource settings are read-only (resources are set via `POE2L_*` env / `.env`).
+- Trade listings: uniques are searched by name, everything else by base type (trade2 returns 400 for a `name` query on a non-unique); no stat filters, cheapest 10, online sellers. A unique with no online listing shows 0. The trade-site link is UNVERIFIED (the page sits behind a browser check). Every click makes two trade2 calls under the shared rate limiter.
 - Dashboard League comparison is informational only; cross-league price differences are not arbitrage.
 - Dashboard Build tracker fetches pobb.in/pastebin links live when a link (not a code) is pasted.
 - Logging setup is per process: the first component to call `setup_logging` names the log file.
 - League flags are derived from names (`HC ` prefix, `Standard`/`Hardcore`); the trade2 leagues list carries no flags. Private leagues are never in that list, so they are not registered yet.
 - Default league: when two softcore leagues first appear in the same sync, the one GGG lists first wins (both have the same `first_seen`).
-- Worker: one at a time via a heartbeat row; a crashed worker blocks a new one for up to 3 min (`STALE_AFTER`). `start_worker.bat` restarts it after 30 s. Restore is CLI only and the worker must be stopped first.
-- Alerts retry on each 5-min alerts run, up to 3 attempts, no backoff; after that the alert is FAILED and kept in history. Without a webhook alerts are LOCAL (dashboard only).
+- Worker: one at a time via a heartbeat row; a crashed worker blocks a new one for up to 3 min (`STALE_AFTER`). `start_worker.bat` restarts it after 30 s. Restore (System Health or CLI) refuses while the worker is running.
+- Alerts retry with backoff (5 min, then 10 min), up to 3 attempts; after that the alert is FAILED and kept in history. Without a webhook alerts are LOCAL (dashboard only).
 - Watchlists compare the latest poe.ninja value only (not CX). The watchlist form itself has no dashboard test; the Settings and Alerts pages are covered by page-load tests.
 - Trend signals and Opportunity Scores are computed at read time and not stored (no history of past scores yet); add tables when alerts or the dashboard need score history.
 - Opportunity Score liquidity uses one absolute volume scale (10 000 in the reference currency) for every category; uniques may rank low on liquidity (`ponytail:` in analytics.py).
@@ -37,8 +37,8 @@
 - Build import: pastebin raw URL comes from PoB's source and is not verified live; other build sites (poe.ninja, maxroll, …) are rejected — paste the PoB code instead. Builds are parsed, not stored.
 - Demand signals need listing counts, so only poe.ninja unique categories qualify; exchange currency rows carry volume, not listings.
 - Arbitrage is indicative: both sides are hourly aggregates, not a live order book. CX↔poe.ninja mapping covers 4 currencies (divine, exalted, chaos, alch; `ponytail:` in signals.py); WIDE_SPREAD (>10%) and LOW_VOLUME (<10) thresholds are fixed for every pair.
-- No retention for `price_history`/`currency_rates`: the DB grows for as long as the worker runs (ESTIMATED tens of MB per day, see FINAL_TEST_REPORT.md). Old leagues are never deleted; prune or VACUUM by hand if size matters.
-- Performance was measured on recorded fixtures only, not under live load.
+- Retention deletes `price_history`/`currency_rates`/`market_snapshots` rows older than `POE2L_RETENTION_DAYS` (default 90) daily; there is no VACUUM, so the file does not shrink, but freed pages are reused. Old leagues are kept.
+- Performance was measured on recorded fixtures plus one live smoke run on a scratch DB (FINAL_TEST_REPORT §6), not under sustained live load.
 - CX backfill re-requests hours that held no rows for registered leagues (cheap, CDN-cached; noted as `ponytail:` in cx.py).
 
 ## Blocked tasks

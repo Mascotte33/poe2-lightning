@@ -108,3 +108,49 @@ def test_backup_button(leagues):
     at.button[0].click().run()
     assert at.success[0].value.startswith(T.BACKUP_DONE.split("{")[0])
     assert "discord" not in str([d.value for d in at.dataframe]).lower()
+
+
+def _by_label(widgets, label):
+    return next(w for w in widgets if w.label == label)
+
+
+def test_thresholds_edit_persists_and_resets(leagues):
+    from poe2_lightning import signals, tuning
+    at = app(T.SETTINGS)
+    _by_label(at.number_input, "arbitrage WIDE_SPREAD_PCT").set_value(0.5)
+    _by_label(at.button, T.THRESHOLDS_SAVE).click().run()
+    assert at.success[0].value == T.THRESHOLDS_DONE
+    assert _by_label(app(T.SETTINGS).number_input, "arbitrage WIDE_SPREAD_PCT").value == 0.5
+    assert signals.WIDE_SPREAD_PCT == 0.5
+    _by_label(at.button, T.THRESHOLDS_RESET).click().run()
+    assert signals.WIDE_SPREAD_PCT == tuning.DEFAULTS["arbitrage WIDE_SPREAD_PCT"]
+    with pytest.raises(ValueError):
+        tuning.save({"nope": 1})
+    tuning.save({})
+
+
+def test_restore_from_health_page(leagues):
+    at = app(T.SETTINGS)
+    at.button[0].click().run()  # take a backup
+    at = app(T.HEALTH)
+    assert _by_label(at.button, T.RESTORE_BUTTON).disabled
+    at.checkbox[0].check().run()
+    _by_label(at.button, T.RESTORE_BUTTON).click().run()
+    assert not at.exception and at.success[0].value.startswith("Restored ")
+    assert at.sidebar.selectbox[0].value == leagues[0]  # restored DB still serves the leagues
+
+
+def test_history_live_listings_show_whispers(leagues, monkeypatch):
+    from poe2_lightning import trade
+    seen = []
+    w = "@SellerChar Hi, I would like to buy your chaos listed for 1 exalted"
+
+    def fake(client, league, name, unique=True, online=True):
+        seen.append((league, unique))
+        return dict(total=1, url="https://example.invalid/x", listings=[
+            dict(price=1, currency="exalted", seller="S#0", indexed="t", whisper=w)])
+    monkeypatch.setattr(trade, "listings", fake)
+    at = app(T.HISTORY, leagues[0])
+    _by_label(at.button, T.LISTINGS_FIND).click().run()
+    assert not at.exception and seen == [("Forbidden Rites", False)]  # a currency asset is searched by type
+    assert [c.value for c in at.code] == [w]

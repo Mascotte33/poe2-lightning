@@ -1,0 +1,37 @@
+{
+ "result": [
+  {
+   "id": "512923639899b8206668101b5143ea3c4582bd32a433c2a01868ff7a958e8656",
+   "listing": {
+    "method": "psapi",
+    "indexed": "2026-12-03T17:18:53Z",
+    "stash": {
+     "name": "stash",
+     "x": 2,
+     "y": 7
+    },
+    "price": {
+     "type": "~b/o",
+     "amount": 1500,
+     "currency": "divine"
+    },
+    "account": {
+     "name": "SellerAccount#0000",
+     "online": null,
+     "lastCharacterName": "SellerChar",
+     "language": "th_TH",
+     "realm": "poe2"
+    },
+    "whisper": "@SellerChar Hi, I would like to buy your Voices Sapphire listed for 1500 divine in Forbidden Rites (stash tab \"stash\"; position: left 2, top 7)"
+   },
+   "item": {
+    "name": "Voices",
+    "typeLine": "Sapphire",
+    "baseType": "Sapphire",
+    "league": "Forbidden Rites",
+    "rarity": "Unique"
+   },
+   "gone": true
+  }
+ ]
+}

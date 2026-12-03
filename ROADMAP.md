@@ -82,7 +82,7 @@ Depends on: Phases 5–7
 - [x] Charts and tables (Plotly), pagination
 - [x] Freshness / source / estimated / simulated indicators
 - [x] Settings: backups (button), thresholds and resource settings (read-only) — watchlists added in Phase 9
-- [ ] Trade actions: "Open on trade site" + "Copy whisper" (D-001) — **deferred**: needs trade2 listing data, not collected yet
+- [x] Trade actions: "Open on trade site" + "Copy whisper" (D-001, D-012) — done in v1.1.0: on-demand trade2 listings on the History page
 - [x] UI strings in one module
 Acceptance: pages load against a fixture DB; selected league filters all league-dependent pages.
 
@@ -105,3 +105,11 @@ Depends on: all
 - [x] Performance measurements (CPU, RAM, DB growth)
 - [x] FINAL_TEST_REPORT.md
 - [x] Docs synchronised with implementation
+
+## v1.1.0 — Gap fixes
+- [x] Retention job (`POE2L_RETENTION_DAYS`, default 90)
+- [x] Alert retry backoff (5 min, doubling)
+- [x] Editable analytics thresholds + source freshness in Settings
+- [x] Restore a backup from System Health
+- [x] Live trade listings + copy-whisper + trade-site link (D-012)
+- [x] First live smoke run on a scratch DB (FINAL_TEST_REPORT §6)

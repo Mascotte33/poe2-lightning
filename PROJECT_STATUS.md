@@ -1,6 +1,6 @@
 # Project Status — poe2-lightning
 
-- **Current phase:** Phase 10 complete — v1.0.0 (all phases done)
+- **Current phase:** v1.1.0 gap fixes complete (all phases done)
 - **Current task:** none in progress
 - **Overall progress:** 100%
 - **Last update:** 2026-12-03
@@ -16,6 +16,7 @@
 - Phase 8 — Dashboard (v0.7.0)
 - Phase 9 — Background Worker and Alerts (v0.8.0)
 - Phase 10 — Final Testing (v1.0.0)
+- Gap fixes (v1.1.0)
 
 ## Remaining phases
 None
@@ -38,18 +39,19 @@ None
 - Final testing: end-to-end test (migrations → worker jobs → all 14 pages), performance measurements, FINAL_TEST_REPORT.md
 - Scheduled backups with integrity check and retention; restore CLI (`python -m poe2_lightning.db restore <file>`) keeps the replaced DB
 - System Health shows worker state and latest backup; Alerts page
+- v1.1.0: trade listings with copy-whisper and a trade-site link (on demand, read-only); daily price-history retention; editable analytics and freshness thresholds; alert retry backoff; restore from System Health; first live smoke run (FINAL_TEST_REPORT §6)
 
 ## Incomplete features
-- Editable analytics thresholds; trade-site link + copy-whisper (needs trade2 listing data); price-history retention (see KNOWN_ISSUES)
+- None. Remaining limits are listed in KNOWN_ISSUES (private leagues, no stat filters in trade search).
 
 ## Known bugs
 - None
 
 ## Failed tests
-- None (136/136 passing)
+- None (143/143 passing)
 
 ## Blocked tasks
 - None
 
 ## Exact next action
-Await the user's decision on merging `develop` (v1.0.0) into `main`.
+Await the user's decision on merging `develop` (v1.1.0) into `main`.

@@ -14,7 +14,7 @@ from pathlib import Path
 
 from apscheduler.executors.pool import ThreadPoolExecutor
 from apscheduler.schedulers.blocking import BlockingScheduler
-from sqlalchemy import select
+from sqlalchemy import delete, select
 
 from poe2_lightning import alerts, cx, db, ninja
 from poe2_lightning.config import settings
@@ -22,7 +22,7 @@ from poe2_lightning.http import Client
 from poe2_lightning.ingest import _utc
 from poe2_lightning.leagues import fetch_leagues
 from poe2_lightning.log import setup_logging
-from poe2_lightning.models import Heartbeat, League, LeagueStatus
+from poe2_lightning.models import CurrencyRate, Heartbeat, League, LeagueStatus, MarketSnapshot, PriceHistory
 
 COMPONENT = "worker"
 HEARTBEAT_S = 60
@@ -60,9 +60,21 @@ def job_backup(s, client, now):
     db.backup_db(Path(settings.db_url.removeprefix("sqlite:///")))
 
 
+def job_retention(s, client, now):
+    """Delete price rows older than settings.retention_days. Freed pages are reused by SQLite (no VACUUM)."""
+    if settings.retention_days <= 0:
+        return
+    cutoff = _utc(now) - timedelta(days=settings.retention_days)
+    for m in (PriceHistory, CurrencyRate, MarketSnapshot):
+        n = s.execute(delete(m).where(m.ts < cutoff)).rowcount
+        log.info("retention: %d %s rows before %s", n, m.__tablename__, cutoff)
+    s.commit()
+
+
 # name -> (interval seconds, job). Order = first-run order: leagues before collectors that need them.
 JOBS = {"leagues": (6 * 3600, job_leagues), "ninja": (3600, job_ninja), "cx": (3600, job_cx),
-        "alerts": (300, job_alerts), "backup": (86400, job_backup)}
+        "alerts": (300, job_alerts), "backup": (86400, job_backup),
+        "retention": (86400, job_retention)}
 
 
 def run_job(Session, client, name, now=None):

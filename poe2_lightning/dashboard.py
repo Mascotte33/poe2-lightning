@@ -9,11 +9,11 @@ import plotly.express as px
 import streamlit as st
 from sqlalchemy import inspect, select
 
-from poe2_lightning import alerts, builds, db, market, paper, portfolio, signals, worker
+from poe2_lightning import alerts, builds, db, market, paper, portfolio, signals, trade, tuning, worker
 from poe2_lightning import ui_strings as T
-from poe2_lightning.analytics import FRESHNESS_FACTOR, LIQUID_VOLUME, MIN_POINTS
+from poe2_lightning.analytics import MIN_POINTS
 from poe2_lightning.config import settings
-from poe2_lightning.http import Client
+from poe2_lightning.http import Client, SourceError
 from poe2_lightning.ingest import SOURCES, source_freshness
 from poe2_lightning.leagues import default_league, league_select
 from poe2_lightning.models import Asset, DataSource, League, PaperTradingSession, Portfolio, SourceStatus
@@ -75,6 +75,23 @@ def history(s, lg):
                             labels=dict(x="time", y=rows[0]["reference_currency"])))
     st.caption(T.STATUS_NOTE)
     _table(rows)
+    listings(s, lg, aid)
+
+
+def listings(s, lg, aid):
+    st.subheader(T.LISTINGS)
+    st.caption(T.LISTINGS_NOTE)
+    if not st.button(T.LISTINGS_FIND):
+        return
+    try:
+        a = s.get(Asset, aid)
+        r = trade.listings(Client(), s.get(League, lg).name, a.name, a.category.startswith("Unique"))
+    except SourceError as e:
+        return st.error(f"{T.LISTINGS_ERROR} {e}")
+    st.markdown(T.LISTINGS_TOTAL.format(r["total"], r["url"]))
+    for x in r["listings"]:
+        st.write(f'{x["price"]} {x["currency"]} · {x["seller"]} · listed {x["indexed"]}')
+        st.code(x["whisper"], language=None)  # the code block's copy button is the copy-whisper
 
 
 def exchange(s, lg):
@@ -151,7 +168,8 @@ def paper_trading(s, lg):
         start = st.number_input(T.STARTING, 1.0, value=100.0)
         window = st.number_input(T.WINDOW, MIN_POINTS, 168, 6)
         if st.button(T.RUN):
-            r = paper.run_paper(s, lg, aid, "trend", start, int(window))
+            r = paper.run_paper(s, lg, aid, "trend", start, int(window),
+                                spread_pct=paper.SPREAD_PCT, slippage_pct=paper.SLIPPAGE_PCT)
             st.subheader(T.PERFORMANCE)
             st.json(r["performance"])
             _table(r["trades"])
@@ -199,6 +217,23 @@ def health(s, _lg):
                  last_success=st_.last_success, consecutive_failures=st_.consecutive_failures,
                  rate_limited_until=st_.rate_limited_until, last_error=st_.last_error)
             for st_, src, lg in s.execute(q)])
+    if backups:
+        restore(s, w, backups)
+
+
+def restore(s, w, backups):
+    st.subheader(T.RESTORE)
+    pick = st.selectbox(T.RESTORE, backups[::-1], format_func=lambda f: f.name, label_visibility="collapsed")
+    ok = st.checkbox(T.RESTORE_CONFIRM)
+    if st.button(T.RESTORE_BUTTON, disabled=not ok):
+        if w["state"] == "RUNNING":
+            return st.error(T.RESTORE_WORKER)
+        s.rollback()  # release this page's read transaction
+        engine = _engine(settings.db_url)
+        engine.dispose()
+        prev = db.restore_db(pick, Path(settings.db_url.removeprefix("sqlite:///")))
+        _engine.clear()
+        st.success(T.RESTORE_DONE.format(pick.name, prev))
 
 
 def watchlist(s, lg):
@@ -236,18 +271,23 @@ def settings_page(s, lg):
             st.info(T.BACKUP_NONE)
     watchlist(s, lg)
     st.subheader(T.THRESHOLDS)
-    st.dataframe([dict(name=f"freshness {n} (s)", value=v[2]) for n, v in SOURCES.items()]
-                 + [dict(name="arbitrage WIDE_SPREAD_PCT", value=signals.WIDE_SPREAD_PCT),
-                    dict(name="arbitrage LOW_VOLUME", value=signals.LOW_VOLUME),
-                    dict(name="paper SPREAD_PCT (ESTIMATED)", value=paper.SPREAD_PCT),
-                    dict(name="paper SLIPPAGE_PCT (ESTIMATED)", value=paper.SLIPPAGE_PCT),
-                    dict(name="score LIQUID_VOLUME", value=LIQUID_VOLUME)]
-                 + [dict(name=f"score freshness factor {k}", value=v) for k, v in FRESHNESS_FACTOR.items()],
-                 hide_index=True)
+    st.caption(T.THRESHOLDS_NOTE)
+    fresh = tuning.freshness(s)
+    with st.form("thresholds"):
+        vals = {n: st.number_input(n, min_value=0.0, value=v) for n, v in tuning.load().items()}
+        secs = {n: st.number_input(f"freshness {n} (s)", min_value=1, value=v) for n, v in fresh.items()}
+        if st.form_submit_button(T.THRESHOLDS_SAVE):
+            tuning.save(vals)
+            tuning.set_freshness(s, secs)
+            st.success(T.THRESHOLDS_DONE)
+    if st.button(T.THRESHOLDS_RESET):
+        tuning.save({})
+        tuning.set_freshness(s, {n: SOURCES[n][2] for n in fresh if n in SOURCES})
+        st.rerun()
     st.subheader(T.RESOURCES)
     st.dataframe([dict(name=n, value=str(getattr(settings, n)))
-                  for n in ("data_dir", "log_dir", "backup_dir", "backup_keep", "log_level")], hide_index=True)
-    st.info(T.DEFERRED)
+                  for n in ("data_dir", "log_dir", "backup_dir", "backup_keep", "retention_days", "log_level")],
+                 hide_index=True)
 
 
 PAGES = {T.OVERVIEW: overview, T.SNAPSHOT: snapshot, T.HISTORY: history, T.CX: exchange, T.SCANNER: scanner,
@@ -258,6 +298,7 @@ PAGES = {T.OVERVIEW: overview, T.SNAPSHOT: snapshot, T.HISTORY: history, T.CX: e
 
 def main():
     st.set_page_config(page_title=T.TITLE, layout="wide")
+    tuning.load()
     engine = _engine(settings.db_url)
     if not inspect(engine).has_table(League.__tablename__):
         return st.warning(T.NO_LEAGUES)

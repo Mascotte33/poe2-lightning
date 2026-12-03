@@ -54,12 +54,12 @@ def test_failed_delivery_is_never_reported_delivered(session):
     def boom(url, content):
         raise urllib.error.URLError("unreachable https://discord.com/api/webhooks/SECRET")
 
-    for i, send in enumerate([boom, lambda u, c: 500, boom]):
-        assert alerts.deliver(session, lg, send=send, webhook="https://x/SECRET", now=NOW) == 0
+    for i, send in enumerate([boom, lambda u, c: 500, boom, boom, boom]):
+        assert alerts.deliver(session, lg, send=send, webhook="https://x/SECRET", now=NOW + timedelta(hours=i)) == 0
         a = all_alerts(session, lg)[0]
         assert a.status != AlertStatus.DELIVERED and a.delivered_at is None and a.attempts == i + 1
     assert a.status == AlertStatus.FAILED and "SECRET" not in a.last_error
-    assert alerts.deliver(session, lg, send=lambda u, c: 204, webhook="https://x", now=NOW) == 0  # no more retries
+    assert alerts.deliver(session, lg, send=lambda u, c: 204, webhook="https://x", now=NOW + timedelta(days=1)) == 0
     assert all_alerts(session, lg)[0].status == AlertStatus.FAILED
 
 
@@ -68,13 +68,25 @@ def test_retry_then_delivered_and_no_webhook_is_local(session):
     alerts.evaluate(session, lg, NOW)
     sent = []
     assert alerts.deliver(session, lg, send=lambda u, c: 503, webhook="https://x", now=NOW) == 0
-    assert alerts.deliver(session, lg, send=lambda u, c: sent.append(c) or 204, webhook="https://x", now=NOW) == 1
+    ok = lambda u, c: sent.append(c) or 204
+    assert alerts.deliver(session, lg, send=ok, webhook="https://x", now=NOW + timedelta(seconds=299)) == 0  # backoff
+    assert alerts.deliver(session, lg, send=ok, webhook="https://x", now=NOW + timedelta(seconds=300)) == 1
     a = all_alerts(session, lg)[0]
     assert a.status == AlertStatus.DELIVERED and a.attempts == 2 and sent[0].startswith("[Runes of Aldur] P2")
     alerts.evaluate(session, lg, NOW + timedelta(hours=2))
     assert alerts.deliver(session, lg, webhook="", now=NOW) == 0
     assert {x.status for x in all_alerts(session, lg)} == {AlertStatus.DELIVERED, AlertStatus.LOCAL}
     assert [h["status"] for h in alerts.history(session, lg)] == ["local", "delivered"]
+
+
+def test_retention_prunes_only_old_price_rows(session):
+    from poe2_lightning.models import PriceHistory
+    watched(session)  # one price row at NOW - 10 min
+    keep = timedelta(days=config.settings.retention_days)
+    worker.job_retention(session, None, NOW - timedelta(minutes=10) + keep)  # row ts == cutoff: kept
+    assert session.query(PriceHistory).count() == 1
+    worker.job_retention(session, None, NOW + keep)
+    assert session.query(PriceHistory).count() == 0
 
 
 def test_delete_watch_removes_its_alerts(session):

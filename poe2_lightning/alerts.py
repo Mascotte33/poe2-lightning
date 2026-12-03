@@ -17,7 +17,8 @@ from poe2_lightning.leagues import league_select
 from poe2_lightning.models import Alert, AlertStatus, Asset, League, Watchlist
 
 log = logging.getLogger("poe2_lightning.alerts")
-MAX_ATTEMPTS = 3
+MAX_ATTEMPTS = 5
+BACKOFF_S = 300  # retry n waits BACKOFF_S * 2**(n-1): 5, 10, 20, 40 min
 
 
 def evaluate(session: Session, league_id: int, now: datetime | None = None) -> int:
@@ -54,7 +55,7 @@ def post_discord(url: str, content: str, opener=urllib.request.urlopen) -> int:
 
 def deliver(session: Session, league_id: int, send=post_discord, webhook: str | None = None,
             now: datetime | None = None) -> int:
-    """Send pending alerts (high priority first), with retries. Returns alerts delivered."""
+    """Send pending alerts (high priority first), retrying with exponential backoff. Returns alerts delivered."""
     now, done = now or datetime.now(UTC), 0
     webhook = settings.discord_webhook_url.get_secret_value() if webhook is None else webhook
     league = session.get(League, league_id)
@@ -64,6 +65,8 @@ def deliver(session: Session, league_id: int, send=post_discord, webhook: str | 
         if not webhook:
             a.status = AlertStatus.LOCAL  # dashboard only; never DELIVERED
             continue
+        if a.last_attempt and now < _utc(a.last_attempt) + timedelta(seconds=BACKOFF_S * 2 ** (a.attempts - 1)):
+            continue  # backing off after a failed attempt
         a.attempts, a.last_attempt = a.attempts + 1, now
         try:
             status = send(webhook, f"[{league.name}] P{a.priority} {a.message}")

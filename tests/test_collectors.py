@@ -28,10 +28,11 @@ class FakeClient:
     """Answers get_json from {url substring: payload or exception}; records every URL asked for."""
 
     def __init__(self, routes):
-        self.routes, self.urls = routes, []
+        self.routes, self.urls, self.bodies = routes, [], []
 
-    def get_json(self, url):
+    def get_json(self, url, body=None):
         self.urls.append(url)
+        self.bodies.append(body)
         for key, answer in self.routes.items():
             if key in url:
                 if isinstance(answer, Exception):
