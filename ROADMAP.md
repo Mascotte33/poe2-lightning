@@ -39,13 +39,13 @@ Acceptance: isolation tests prove no query returns another league's rows.
 
 ## Phase 4 — Data Source Integrations  → v0.3.0
 Depends on: Phase 3
-- [ ] Shared HTTP client (also fetches the trade2 leagues list for `sync_leagues`): User-Agent, per-host rate limiter, backoff, header-driven trade2 limits
-- [ ] poe.ninja exchange + unique collectors
-- [ ] GGG CX hourly history collector + 30-day backfill
-- [ ] Pydantic validation of all external payloads; malformed → source error, not crash
-- [ ] Data Quality Engine (statuses, freshness thresholds, duplicate detection)
-- [ ] Source status monitoring
-- [ ] Document unavailable data in KNOWN_ISSUES.md
+- [x] Shared HTTP client (also fetches the trade2 leagues list for `sync_leagues`): User-Agent, per-host rate limiter, backoff, header-driven trade2 limits
+- [x] poe.ninja exchange + unique collectors
+- [x] GGG CX hourly history collector + 30-day backfill
+- [x] Pydantic validation of all external payloads; malformed → source error, not crash
+- [x] Data Quality Engine (statuses, freshness thresholds, duplicate detection)
+- [x] Source status monitoring
+- [x] Document unavailable data in KNOWN_ISSUES.md
 Acceptance: source-failure, malformed-payload, stale and duplicate tests pass; recorded fixtures, no live calls in tests.
 
 ## Phase 5 — Market Scanner and Analytics  → v0.4.0

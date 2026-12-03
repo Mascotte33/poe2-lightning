@@ -66,3 +66,11 @@ def league_select(model, league_id: int) -> Select:
     if type(league_id) is not int:
         raise TypeError("league_id must be an int")
     return select(model).where(col == league_id)
+
+
+def fetch_leagues(session: Session, client, now: datetime | None = None):
+    """Fetch the trade2 leagues list and sync it. Failures are recorded on the source, not raised (None)."""
+    from poe2_lightning.ingest import SOURCES, run
+
+    return run(session, "trade2_leagues", None, lambda: client.get_json(SOURCES["trade2_leagues"][1]),
+               lambda src, payload: sync_leagues(session, payload, now), now)

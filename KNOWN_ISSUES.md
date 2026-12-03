@@ -2,7 +2,11 @@
 
 ## API limitations
 - poe.ninja PoE2 API is unofficial and undocumented; it can change without notice. Item overview types must be plural (`UniqueWeapons`).
-- GGG CX history is hourly and covers completed hours only.
+- GGG CX history is hourly and covers completed hours only. Requesting an hour that is not finished returns 404 and the CDN caches that 404 for about a year, so the collector only asks for hours that ended ≥10 min ago (`cx.GRACE_S`).
+- CX zero-volume markets report ratios of 0; these are stored as no price (NULL), not as 0.
+- CX history includes private leagues; rows for leagues not in the League Registry are skipped and counted (private leagues are not auto-registered yet).
+- poe.ninja returns HTTP 200 with empty `lines` for an unknown league name; the collector treats that as a source error.
+- The trade2 leagues endpoint is Cloudflare-cached and sends no `X-Rate-Limit-*` headers; the client falls back to the documented seed limits.
 - trade2 search: strict IP limits (`5:10:60, 15:60:300, 30:300:1800`, plus hourly); penalties up to 1 hour. App budget ≤50%.
 - All prices are indicative; no source guarantees a fill.
 
@@ -13,12 +17,13 @@
 - Trade execution: intentionally not built (TECHNICAL_DECISIONS D-001).
 
 ## Incomplete features
-- Everything from Phase 3 onward (see ROADMAP.md).
+- Everything from Phase 5 onward (see ROADMAP.md).
 - Logging setup is per process: the first component to call `setup_logging` names the log file.
 
 - League flags are derived from names (`HC ` prefix, `Standard`/`Hardcore`); the trade2 leagues list carries no flags. Private leagues are never in that list, so they are not registered yet.
 - Default league: when two softcore leagues first appear in the same sync, the one GGG lists first wins (both have the same `first_seen`).
-- `sync_leagues` takes a payload; fetching it waits for the Phase 4 HTTP client.
+- Collectors run only when called; scheduling arrives with the worker (Phase 9).
+- CX backfill re-requests hours that held no rows for registered leagues (cheap, CDN-cached; noted as `ponytail:` in cx.py).
 
 ## Blocked tasks
 - None.

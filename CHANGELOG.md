@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.3.0] — 2026-12-03 — Phase 4: Data Source Integrations
+- **Files:** poe2_lightning/http.py, ingest.py, ninja.py, cx.py, leagues.py (`fetch_leagues`), tests/test_http.py, tests/test_collectors.py, tests/fixtures/{cx_hour,cx_hour_incomplete,ninja_exchange_currency,ninja_unique_jewels}.json (recorded once from the live endpoints), version bump, docs.
+- **Features:** shared stdlib HTTP client (User-Agent from config, 1 s per-host floor, trade2 `X-Rate-Limit-*` parsing using ≤50% of each rule, penalty blocking, backoff + Retry-After on 429/5xx/network errors, 4xx not retried, malformed JSON → `SourceError`); `fetch_leagues` wires trade2 leagues into `sync_leagues`; poe.ninja exchange (14 types) and unique (9 types) collectors → `price_history` (AGGREGATED); GGG CX hourly collector → `currency_rates` (HISTORICAL, low/high ratio, volume, stock) with a 30-day backfill that never requests an incomplete hour; Pydantic validation on every payload; Data Quality Engine (payload-hash duplicate skip, row-level UNIQUE skip, FRESH/STALE/UNAVAILABLE computed at read time from per-source thresholds); source status monitoring per source and league (last attempt/success, consecutive failures, last error, rate-limited-until). No schema change, no migration.
+- **Bugs fixed:** —
+- **Tests executed:** 28 new (11 HTTP client, 17 collectors: source failure/recovery, 3 malformed payloads, empty data, duplicate payload, same-hour re-collect, stale/freshness, CX league filtering and zero-volume ratios, incomplete-hour guard, CX 404/empty, backfill skip). All on recorded fixtures with a fake transport/client; no live calls.
+- **Test results:** 60 passed.
+
 ## [0.2.0] — 2026-12-02 — Phase 3: Multi-League Engine
 - **Files:** poe2_lightning/leagues.py, tests/test_leagues.py, tests/fixtures/trade2_leagues.json (recorded once from the live trade2 leagues endpoint), version bump, docs.
 - **Features:** `sync_leagues` upserts the League Registry from a trade2 leagues payload (validated with Pydantic), reports new and newly ended leagues, never deletes, re-activates a league that returns, rejects an empty list; `default_league` (newest active softcore non-permanent public league); `league_select(model, league_id)` scoped SELECT that refuses non-league tables and non-int league ids. No schema change, no migration.
