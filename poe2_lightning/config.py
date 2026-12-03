@@ -1,6 +1,6 @@
 from pathlib import Path
 
-from pydantic import Field
+from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 from poe2_lightning import __version__
@@ -19,7 +19,7 @@ class Settings(BaseSettings):
     backup_dir: Path = ROOT / "backups"
     log_level: str = "INFO"
     backup_keep: int = 7
-    discord_webhook_url: str = Field("", validation_alias="DISCORD_WEBHOOK_URL")
+    discord_webhook_url: SecretStr = Field(SecretStr(""), validation_alias="DISCORD_WEBHOOK_URL")  # never logged or shown
 
     @property
     def db_url(self) -> str:

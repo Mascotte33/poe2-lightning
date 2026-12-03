@@ -1,8 +1,8 @@
 # Project Status — poe2-lightning
 
-- **Current phase:** Phase 8 complete → Phase 9 (Background Worker and Alerts) next
+- **Current phase:** Phase 9 complete → Phase 10 (Final Testing) next
 - **Current task:** none in progress
-- **Overall progress:** ~75%
+- **Overall progress:** ~88%
 - **Last update:** 2026-12-03
 
 ## Completed phases
@@ -14,9 +14,10 @@
 - Phase 6 — Build Tracker and Arbitrage (v0.5.0)
 - Phase 7 — Portfolio and Paper Trading (v0.6.0)
 - Phase 8 — Dashboard (v0.7.0)
+- Phase 9 — Background Worker and Alerts (v0.8.0)
 
 ## Remaining phases
-9 Worker & Alerts · 10 Final Testing
+10 Final Testing
 
 ## Completed features
 - Verified data sources and limits (docs/ARCHITECTURE.md)
@@ -31,18 +32,22 @@
 - PoB build import (pasted code, pobb.in, pastebin), build watch of a build's uniques, demand signals, same-league CX vs poe.ninja arbitrage, confidence indicators
 - League-scoped portfolio with manual entries, holdings valued in Divine (Exalted view) with STALE/ESTIMATED/UNPRICED flags; paper trading (no look-ahead, next-point fills with ESTIMATED spread/slippage, SIMULATED fills stored), return/drawdown/win rate flagged unvalidated on thin data
 - Streamlit dashboard (dark theme): sidebar league selector drives 14 pages — overview/freshness, snapshot, Plotly price history, CX, scanner, ESTIMATED forecast, demand, arbitrage, build tracker, portfolio, SIMULATED paper trading, league comparison, system health, settings (backup, read-only thresholds/resources)
+- Background worker (APScheduler): leagues 6h, poe.ninja 1h, CX 1h, alerts 5 min, backup daily; one worker at a time (heartbeat lock, stale takeover after 3 min), crashed jobs contained, graceful stop; start_dashboard/start_worker/start_all.bat
+- Watchlists (per-league price thresholds, priority, cooldown) and alerts with dedupe, retry (3 attempts), history and delivery status (local/pending/delivered/failed); optional Discord webhook from `.env`, never shown or logged
+- Scheduled backups with integrity check and retention; restore CLI (`python -m poe2_lightning.db restore <file>`) keeps the replaced DB
+- System Health shows worker state and latest backup; Alerts page
 
 ## Incomplete features
-- Worker/scheduler, alerts, watchlists (Phase 9); trade-site link + copy-whisper (needs trade2 listing data)
+- Editable analytics thresholds; trade-site link + copy-whisper (needs trade2 listing data)
 
 ## Known bugs
 - None
 
 ## Failed tests
-- None (123/123 passing)
+- None (135/135 passing)
 
 ## Blocked tasks
 - None
 
 ## Exact next action
-Phase 9: independent APScheduler worker running the existing collectors at per-source intervals, with heartbeat and graceful shutdown.
+Phase 10: final testing — full end-to-end run (worker + dashboard) against a fixture DB, review KNOWN_ISSUES, release prep.

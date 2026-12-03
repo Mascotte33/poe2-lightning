@@ -81,21 +81,21 @@ Depends on: Phases 5–7
 - [x] Pages + System Health; dark theme; league selector always visible — 14 pages, each backed by an existing module; pages without data behind them were not built (KNOWN_ISSUES)
 - [x] Charts and tables (Plotly), pagination
 - [x] Freshness / source / estimated / simulated indicators
-- [x] Settings: backups (button), thresholds and resource settings (read-only) — watchlists and threshold editing deferred to Phase 9
+- [x] Settings: backups (button), thresholds and resource settings (read-only) — watchlists added in Phase 9
 - [ ] Trade actions: "Open on trade site" + "Copy whisper" (D-001) — **deferred**: needs trade2 listing data, not collected yet
 - [x] UI strings in one module
 Acceptance: pages load against a fixture DB; selected league filters all league-dependent pages.
 
 ## Phase 9 — Background Worker and Alerts  → v0.8.0
 Depends on: Phase 4 (worker), Phase 5 (alerts)
-- [ ] Independent APScheduler worker, per-source intervals, graceful shutdown, heartbeat
-- [ ] Restart/recovery, duplicate-collection prevention
-- [ ] Alerts: dedupe, cooldowns, priority, retry, history, delivery status
-- [ ] Optional Discord webhook
-- [ ] Scheduled backups with integrity check, retention, tested restore
-- [ ] System Health monitor
-- [ ] Watchlists + threshold editing in Settings (deferred from Phase 8)
-- [ ] start_dashboard.bat / start_worker.bat / start_all.bat
+- [x] Independent APScheduler worker, per-source intervals, graceful shutdown, heartbeat
+- [x] Restart/recovery, duplicate-collection prevention
+- [x] Alerts: dedupe, cooldowns, priority, retry, history, delivery status
+- [x] Optional Discord webhook
+- [x] Scheduled backups with integrity check, retention, tested restore (restore is a CLI command)
+- [x] System Health monitor
+- [x] Watchlists + threshold editing in Settings (deferred from Phase 8) — per-watch price thresholds are editable; analytics constants stay read-only (KNOWN_ISSUES)
+- [x] start_dashboard.bat / start_worker.bat / start_all.bat
 Acceptance: worker crash/restart tests; restore test; failed delivery never reported as delivered.
 
 ## Phase 10 — Final Testing and Documentation  → v1.0.0

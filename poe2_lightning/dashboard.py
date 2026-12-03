@@ -9,7 +9,7 @@ import plotly.express as px
 import streamlit as st
 from sqlalchemy import inspect, select
 
-from poe2_lightning import builds, db, market, paper, portfolio, signals
+from poe2_lightning import alerts, builds, db, market, paper, portfolio, signals, worker
 from poe2_lightning import ui_strings as T
 from poe2_lightning.analytics import FRESHNESS_FACTOR, LIQUID_VOLUME, MIN_POINTS
 from poe2_lightning.config import settings
@@ -176,7 +176,22 @@ def compare(s, _lg):
     _table(rows)
 
 
+def alerts_page(s, lg):
+    st.caption(T.ALERTS_NOTE)
+    rows = alerts.history(s, lg)
+    if not rows:
+        return st.info(T.NO_ALERTS)
+    _table(rows)
+
+
 def health(s, _lg):
+    w = worker.worker_state(s)
+    backups = sorted(Path(settings.backup_dir).glob("*.db"), key=lambda f: f.stat().st_mtime)
+    c1, c2 = st.columns(2)
+    c1.metric(T.WORKER, w["state"], help=T.WORKER_NOTE)
+    c2.metric(T.LATEST_BACKUP, backups[-1].name if backups else "none")
+    if "pid" in w:
+        st.caption(f"pid {w['pid']}, started {w['started_at']}, last heartbeat {w['last_beat']}")
     st.caption(T.HEALTH_NOTE)
     q = (select(SourceStatus, DataSource.name, League.name).join(DataSource, DataSource.id == SourceStatus.source_id)
          .outerjoin(League, League.id == SourceStatus.league_id).order_by(DataSource.name, League.name))
@@ -186,13 +201,40 @@ def health(s, _lg):
             for st_, src, lg in s.execute(q)])
 
 
-def settings_page(_s, _lg):
+def watchlist(s, lg):
+    st.subheader(T.WATCHLIST)
+    st.caption(f"{T.DISCORD}: {'yes' if settings.discord_webhook_url.get_secret_value() else 'no'}")
+    aid = _asset(s, lg, "watch_asset")
+    if aid:
+        with st.form("watch"):
+            above, below = st.number_input(T.WATCH_ABOVE, min_value=0.0), st.number_input(T.WATCH_BELOW, min_value=0.0)
+            prio = st.selectbox(T.WATCH_PRIORITY, [1, 2, 3], index=1)
+            cool = st.number_input(T.WATCH_COOLDOWN, min_value=0, value=60)
+            if st.form_submit_button(T.WATCH_SAVE):
+                try:
+                    alerts.set_watch(s, lg, aid, above or None, below or None, prio, int(cool) * 60)
+                except ValueError as e:
+                    st.error(T.WATCH_ERROR.format(e))
+    ws = alerts.watches(s, lg)
+    if not ws:
+        return st.info(T.NO_WATCHES)
+    _table([dict(id=w.id, asset=a.name, above=w.above, below=w.below, priority=w.priority,
+                 cooldown_min=w.cooldown_s // 60, enabled=w.enabled) for w, a in ws])
+    names = {w.id: a.name for w, a in ws}
+    wid = st.selectbox(T.WATCH_PICK, list(names), format_func=names.get)
+    if st.button(T.WATCH_DELETE):
+        alerts.delete_watch(s, lg, wid)
+        st.rerun()
+
+
+def settings_page(s, lg):
     if st.button(T.BACKUP):
         path = db.backup_db(Path(settings.db_url.removeprefix("sqlite:///")))
         if path:
             st.success(T.BACKUP_DONE.format(path))
         else:
             st.info(T.BACKUP_NONE)
+    watchlist(s, lg)
     st.subheader(T.THRESHOLDS)
     st.dataframe([dict(name=f"freshness {n} (s)", value=v[2]) for n, v in SOURCES.items()]
                  + [dict(name="arbitrage WIDE_SPREAD_PCT", value=signals.WIDE_SPREAD_PCT),
@@ -210,7 +252,7 @@ def settings_page(_s, _lg):
 
 PAGES = {T.OVERVIEW: overview, T.SNAPSHOT: snapshot, T.HISTORY: history, T.CX: exchange, T.SCANNER: scanner,
          T.FORECAST: forecast, T.DEMAND: demand, T.ARBITRAGE: arbitrage, T.BUILDS: build_tracker,
-         T.PORTFOLIO: portfolios, T.PAPER: paper_trading, T.COMPARE: compare, T.HEALTH: health,
+         T.PORTFOLIO: portfolios, T.PAPER: paper_trading, T.COMPARE: compare, T.ALERTS: alerts_page, T.HEALTH: health,
          T.SETTINGS: settings_page}
 
 

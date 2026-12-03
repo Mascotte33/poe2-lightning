@@ -46,3 +46,26 @@ def backup_db(db_path: Path, backup_dir: Path | None = None, keep: int | None = 
     for old in sorted(backup_dir.glob(f"{db_path.stem}-*.db"))[:-keep]:
         old.unlink()
     return dest
+
+
+def restore_db(backup: Path, db_path: Path) -> Path | None:
+    """Replace db_path with a verified backup. The current DB is backed up first (returned). Stop the worker first."""
+    mem = sqlite3.connect(":memory:")  # held in memory: retention below may delete `backup` itself
+    with closing(mem), closing(sqlite3.connect(f"file:{backup.as_posix()}?mode=ro", uri=True)) as src:
+        if src.execute("PRAGMA integrity_check").fetchone()[0] != "ok":
+            raise RuntimeError(f"backup failed integrity check: {backup}")
+        src.backup(mem)
+        src.close()
+        previous = backup_db(db_path)
+        with closing(sqlite3.connect(db_path)) as dst:
+            mem.backup(dst)
+    return previous
+
+
+if __name__ == "__main__":  # python -m poe2_lightning.db restore <backup.db>   (stop the worker and dashboard first)
+    import sys
+
+    if len(sys.argv) != 3 or sys.argv[1] != "restore":
+        sys.exit("usage: python -m poe2_lightning.db restore <backup.db>")
+    db_file = Path(settings.db_url.removeprefix("sqlite:///"))
+    print(f"restored {sys.argv[2]} -> {db_file}; previous DB saved as {restore_db(Path(sys.argv[2]), db_file)}")

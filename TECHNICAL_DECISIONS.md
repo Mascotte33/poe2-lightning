@@ -46,3 +46,8 @@ Settled decisions. Do not reopen without a clear new reason.
 - **Decision:** A strategy decides on points up to i; its order fills at point i+1's price, worsened by half the spread plus slippage (ESTIMATED 2% / 0.5% defaults).
 - **Reason:** No look-ahead and no free fills at the price that triggered the signal.
 - **Files:** poe2_lightning/paper.py.
+
+## D-011 — One worker, delivery status from the response
+- **Decision:** A heartbeat row is the worker lock (a new worker refuses while it is fresh, takes over when stale or cleanly stopped). An alert is DELIVERED only after a 2xx webhook response; anything else counts as an attempt and ends FAILED after 3.
+- **Reason:** No duplicate collection from two workers; the alert history never claims a delivery that did not happen.
+- **Files:** poe2_lightning/worker.py, poe2_lightning/alerts.py.

@@ -2,7 +2,7 @@
 
 A free, local Path of Exile 2 market-analysis assistant: collects public market data, tracks prices per league, flags opportunities, and lets you paper-trade strategies.
 
-> **Status:** Phase 8 (dashboard) done; background worker and alerts next — see [PROJECT_STATUS.md](PROJECT_STATUS.md) and [ROADMAP.md](ROADMAP.md).
+> **Status:** Phase 9 (background worker and alerts) done; final testing next — see [PROJECT_STATUS.md](PROJECT_STATUS.md) and [ROADMAP.md](ROADMAP.md).
 
 ## What it will do
 - Track prices and Currency Exchange ratios for every PoE2 league, strictly separated per league.
@@ -28,7 +28,15 @@ py -3.13 -m venv .venv
 .venv\Scripts\python -m streamlit run poe2_lightning/dashboard.py   # dashboard
 ```
 
-Optional settings: copy `.env.example` to `.env`. One-click `start_all.bat` comes in Phase 9.
+Optional settings: copy `.env.example` to `.env`. Set `DISCORD_WEBHOOK_URL` there to get alerts in Discord (optional; never shown or logged).
+
+Windows one-click: `start_all.bat` opens the dashboard and the background worker (`start_dashboard.bat` / `start_worker.bat` each run `alembic upgrade head` first). The worker collects poe.ninja and CX hourly, leagues every 6 h, checks watchlists every 5 min and backs up the DB daily.
+
+Restore a backup (stop the worker first; the current DB is backed up before it is replaced):
+
+```powershell
+.venv\Scripts\python -m poe2_lightning.db restore backups\<file>.db
+```
 
 ## Disclaimer
 Not affiliated with Grinding Gear Games or poe.ninja. Prices are indicative; nothing here is a guarantee of profit.

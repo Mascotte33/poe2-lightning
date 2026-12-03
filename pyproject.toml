@@ -1,6 +1,6 @@
 [project]
 name = "poe2-lightning"
-version = "0.7.0"
+version = "0.8.0"
 description = "Local PoE2 market-analysis assistant (no trade automation)"
 requires-python = ">=3.13"
 dependencies = [
@@ -10,6 +10,7 @@ dependencies = [
     "pydantic-settings>=2.16",
     "streamlit>=1.68",
     "plotly>=7.2",
+    "APScheduler>=3.11,<4",
 ]
 
 [project.optional-dependencies]

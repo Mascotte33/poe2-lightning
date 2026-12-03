@@ -17,15 +17,17 @@
 - Trade execution: intentionally not built (TECHNICAL_DECISIONS D-001).
 
 ## Incomplete features
-- Everything from Phase 9 onward (see ROADMAP.md).
-- Dashboard: 14 pages, not the 19 the spec lists; only pages backed by existing modules were built. Watchlists, alerts and threshold editing wait for Phase 9 (no tables yet); Settings shows thresholds and resource settings read-only (resources are set via `POE2L_*` env / `.env`).
+- Phase 10 (see ROADMAP.md).
+- Dashboard: 14 pages, not the 19 the spec lists; only pages backed by existing modules were built. Phase 9 added an Alerts page and watchlists in Settings. Analytics thresholds (score, freshness, arbitrage) are code constants and stay read-only; only watchlist price thresholds are editable. Resource settings are read-only (resources are set via `POE2L_*` env / `.env`).
 - Dashboard trade actions ("Open on trade site", "Copy whisper") are not built: they need trade2 listing data (listing ids, seller, price), which nothing collects yet. No URL or whisper format is guessed.
 - Dashboard League comparison is informational only; cross-league price differences are not arbitrage.
 - Dashboard Build tracker fetches pobb.in/pastebin links live when a link (not a code) is pasted.
 - Logging setup is per process: the first component to call `setup_logging` names the log file.
 - League flags are derived from names (`HC ` prefix, `Standard`/`Hardcore`); the trade2 leagues list carries no flags. Private leagues are never in that list, so they are not registered yet.
 - Default league: when two softcore leagues first appear in the same sync, the one GGG lists first wins (both have the same `first_seen`).
-- Collectors run only when called; scheduling arrives with the worker (Phase 9).
+- Worker: one at a time via a heartbeat row; a crashed worker blocks a new one for up to 3 min (`STALE_AFTER`). `start_worker.bat` restarts it after 30 s. Restore is CLI only and the worker must be stopped first.
+- Alerts retry on each 5-min alerts run, up to 3 attempts, no backoff; after that the alert is FAILED and kept in history. Without a webhook alerts are LOCAL (dashboard only).
+- Watchlists compare the latest poe.ninja value only (not CX). The watchlist form itself has no dashboard test; the Settings and Alerts pages are covered by page-load tests.
 - Trend signals and Opportunity Scores are computed at read time and not stored (no history of past scores yet); add tables when alerts or the dashboard need score history.
 - Opportunity Score liquidity uses one absolute volume scale (10 000 in the reference currency) for every category; uniques may rank low on liquidity (`ponytail:` in analytics.py).
 - Trend and forecast are a straight-line fit over the window; they do not model league-start decay or patches. Forecasts are ESTIMATED only.

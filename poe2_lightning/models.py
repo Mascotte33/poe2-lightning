@@ -197,3 +197,55 @@ class SimulatedTransaction(Base):
     price_divine: Mapped[float]  # fill price per unit, costs included
     cost_divine: Mapped[float]  # ESTIMATED spread + slippage paid on this fill
     quality_status: Mapped[QualityStatus] = mapped_column(_enum(QualityStatus), default=QualityStatus.SIMULATED)
+
+
+class Watchlist(Base):
+    """One watched asset in one league, with its alert thresholds (Phase 9). A NULL threshold is off."""
+    __tablename__ = "watchlist"
+    __table_args__ = (UniqueConstraint("id", "league_id"), UniqueConstraint("league_id", "asset_id"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    league_id: Mapped[int] = mapped_column(ForeignKey("leagues.id"), index=True)
+    asset_id: Mapped[int] = mapped_column(ForeignKey("assets.id"))
+    above: Mapped[float | None]  # alert when the latest price >= above (in its reference currency)
+    below: Mapped[float | None]  # alert when the latest price <= below
+    priority: Mapped[int] = mapped_column(default=2)  # 1 high, 2 normal, 3 low
+    cooldown_s: Mapped[int] = mapped_column(default=3600)
+    enabled: Mapped[bool] = mapped_column(default=True)
+
+
+class AlertStatus(StrEnum):
+    PENDING = "pending"      # not sent yet, or a failed send waiting for retry
+    DELIVERED = "delivered"  # webhook answered 2xx; nothing else sets this
+    FAILED = "failed"        # every retry failed
+    LOCAL = "local"          # no webhook configured: shown on the dashboard only
+
+
+class Alert(Base):
+    """Alert history. Dedupe: no new alert with the same key inside the watch's cooldown."""
+    __tablename__ = "alerts"
+    __table_args__ = (
+        ForeignKeyConstraint(["watch_id", "league_id"], ["watchlist.id", "watchlist.league_id"], ondelete="CASCADE"),
+        Index("ix_alerts_league_key_created", "league_id", "dedupe_key", "created_at"),
+    )
+    id: Mapped[int] = mapped_column(primary_key=True)
+    league_id: Mapped[int] = mapped_column(ForeignKey("leagues.id"), index=True)
+    watch_id: Mapped[int]
+    dedupe_key: Mapped[str] = mapped_column(String(100))
+    created_at: Mapped[datetime]
+    priority: Mapped[int]
+    message: Mapped[str] = mapped_column(String(500))
+    status: Mapped[AlertStatus] = mapped_column(_enum(AlertStatus), default=AlertStatus.PENDING)
+    attempts: Mapped[int] = mapped_column(default=0)
+    last_attempt: Mapped[datetime | None]
+    delivered_at: Mapped[datetime | None]
+    last_error: Mapped[str | None] = mapped_column(String(200))  # never contains the webhook URL
+
+
+class Heartbeat(Base):
+    """Worker liveness (not league data). One row per component."""
+    __tablename__ = "heartbeat"
+    component: Mapped[str] = mapped_column(String(32), primary_key=True)
+    pid: Mapped[int]
+    started_at: Mapped[datetime]
+    beat_at: Mapped[datetime]
+    stopped_at: Mapped[datetime | None]  # set on graceful shutdown; NULL + old beat_at = crashed
