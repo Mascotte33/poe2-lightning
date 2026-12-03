@@ -1,0 +1,86 @@
+"""Build import: Path of Building (PoE2) codes pasted directly or as pobb.in / pastebin links.
+
+Format (PathOfBuilding-PoE2 src/Classes/ImportTab.lua): base64 with -_ for +/ (URL-safe) of zlib-deflated XML
+whose root is <PathOfBuilding2>. Raw-code URLs come from PoB's own src/Modules/BuildSiteTools.lua.
+Read-only: nothing here logs in, posts, or touches the game (D-001).
+"""
+
+import base64
+import binascii
+import re
+import xml.etree.ElementTree as ET
+import zlib
+
+# PoB BuildSiteTools.lua websiteList. pobb.in verified with a real fetch (tests/fixtures/pob_pobbin_*.txt);
+# pastebin taken from PoB's source only.
+SITES = [
+    (re.compile(r"^(?:https?://)?(?:www\.)?pobb\.in/([\w-]+)/?\s*$"), "https://pobb.in/pob/{}"),
+    (re.compile(r"^(?:https?://)?(?:www\.)?pastebin\.com/(?:raw/)?(\w+)/?\s*$"), "https://pastebin.com/raw/{}"),
+]
+MAX_CODE = 1_000_000  # characters of base64
+MAX_XML = 5_000_000   # bytes after inflate: blocks zip bombs
+ROOT = "PathOfBuilding2"
+
+
+def raw_url(link: str) -> str | None:
+    """Raw-code URL for a supported build-site link, else None."""
+    for pattern, raw in SITES:
+        if m := pattern.match(link.strip()):
+            return raw.format(m.group(1))
+    return None
+
+
+def decode(code: str) -> ET.Element:
+    """PoB code -> XML root. ValueError on anything that is not a PoE2 PoB build."""
+    code = "".join(code.split())
+    if not code or len(code) > MAX_CODE:
+        raise ValueError("empty or oversized build code")
+    try:
+        raw = base64.urlsafe_b64decode(code + "=" * (-len(code) % 4))
+        inflater = zlib.decompressobj()
+        xml = inflater.decompress(raw, MAX_XML)
+    except (binascii.Error, zlib.error) as e:
+        raise ValueError(f"not a PoB build code: {e}") from None
+    if inflater.unconsumed_tail:
+        raise ValueError("build XML too large")
+    if b"<!DOCTYPE" in xml or b"<!ENTITY" in xml:
+        raise ValueError("build XML with DOCTYPE/ENTITY rejected")
+    try:
+        root = ET.fromstring(xml)
+    except ET.ParseError as e:
+        raise ValueError(f"build XML does not parse: {e}") from None
+    if root.tag != ROOT:
+        raise ValueError(f"root is <{root.tag}>, expected <{ROOT}> (PoE1 builds are not supported)")
+    return root
+
+
+def _item(text: str) -> dict | None:
+    lines = [ln.strip() for ln in (text or "").strip().splitlines()]
+    if not lines or not lines[0].startswith("Rarity: "):
+        return None
+    rarity = lines[0].removeprefix("Rarity: ").upper()
+    two_line = rarity in ("RARE", "UNIQUE") and len(lines) > 2
+    return dict(rarity=rarity, name=lines[1] if len(lines) > 1 else None, base=lines[2] if two_line else None)
+
+
+def parse(root: ET.Element) -> dict:
+    """Class, ascendancy, level, enabled skill groups' gem names, items (rarity/name/base), unique names."""
+    b = root.find("Build")
+    b = b.attrib if b is not None else {}
+    items = [i for i in (_item(e.text) for e in root.iter("Item")) if i]
+    skills = [[g.get("nameSpec") for g in s.findall("Gem") if g.get("nameSpec")]
+              for s in root.iter("Skill") if s.get("enabled", "true") == "true"]
+    return dict(class_name=b.get("className"), ascendancy=b.get("ascendClassName"),
+                level=int(b["level"]) if b.get("level", "").isdigit() else None,
+                skills=[s for s in skills if s], items=items,
+                uniques=sorted({i["name"] for i in items if i["rarity"] == "UNIQUE" and i["name"]}))
+
+
+def import_build(text: str, client) -> dict:
+    """Pasted PoB code or pobb.in/pastebin link -> parsed build. Links are fetched read-only via `client`."""
+    text = text.strip()
+    url = raw_url(text)
+    if url is None and re.match(r"^(?:https?://|www\.)", text):
+        raise ValueError("unsupported build link; supported: pobb.in, pastebin.com, or paste the PoB code")
+    code = client.get_bytes(url).decode("utf-8", "replace") if url else text
+    return dict(source=url or "pasted", **parse(decode(code)))

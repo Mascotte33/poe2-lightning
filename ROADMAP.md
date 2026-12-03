@@ -60,11 +60,11 @@ Acceptance: trend and score tests reproducible on fixed fixtures.
 
 ## Phase 6 — Build Tracker and Arbitrage  → v0.5.0
 Depends on: Phase 5
-- [?] Verify PoB code / pobb.in / pastebin formats
-- [ ] Build import from pasted codes/links
-- [ ] Demand signals (price up while listings down)
-- [ ] Same-league arbitrage (e.g. CX ratio vs poe.ninja)
-- [ ] Confidence indicators
+- [x] Verify PoB code / pobb.in / pastebin formats
+- [x] Build import from pasted codes/links
+- [x] Demand signals (price up while listings down)
+- [x] Same-league arbitrage (e.g. CX ratio vs poe.ninja)
+- [x] Confidence indicators
 Acceptance: arbitrage never compares across leagues (test).
 
 ## Phase 7 — Portfolio and Paper Trading  → v0.6.0

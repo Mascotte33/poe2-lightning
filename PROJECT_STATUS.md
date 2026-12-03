@@ -1,8 +1,8 @@
 # Project Status — poe2-lightning
 
-- **Current phase:** Phase 5 complete → Phase 6 (Build Tracker and Arbitrage) next
+- **Current phase:** Phase 6 complete → Phase 7 (Portfolio and Paper Trading) next
 - **Current task:** none in progress
-- **Overall progress:** ~45%
+- **Overall progress:** ~55%
 - **Last update:** 2026-12-03
 
 ## Completed phases
@@ -11,9 +11,10 @@
 - Phase 3 — Multi-League Engine (v0.2.0)
 - Phase 4 — Data Source Integrations (v0.3.0)
 - Phase 5 — Market Scanner and Analytics (v0.4.0)
+- Phase 6 — Build Tracker and Arbitrage (v0.5.0)
 
 ## Remaining phases
-6 Build Tracker & Arbitrage · 7 Portfolio & Paper Trading · 8 Dashboard · 9 Worker & Alerts · 10 Final Testing
+7 Portfolio & Paper Trading · 8 Dashboard · 9 Worker & Alerts · 10 Final Testing
 
 ## Completed features
 - Verified data sources and limits (docs/ARCHITECTURE.md)
@@ -25,18 +26,19 @@
 - Pydantic payload validation, Data Quality Engine (duplicates, freshness), source status monitoring
 - League-scoped market reads: categories by source, paginated price history and latest snapshot, CX currency analysis (ratios, spread, volume)
 - Trend detection, Opportunity Score 0–100 with confidence (lowered by stale/missing/estimated data), ESTIMATED linear forecast
+- PoB build import (pasted code, pobb.in, pastebin), build watch of a build's uniques, demand signals, same-league CX vs poe.ninja arbitrage, confidence indicators
 
 ## Incomplete features
-- Build tracker, arbitrage, portfolio, dashboard, worker/scheduler, alerts (Phase 6+)
+- Portfolio, dashboard, worker/scheduler, alerts (Phase 7+)
 
 ## Known bugs
 - None
 
 ## Failed tests
-- None (71/71 passing)
+- None (91/91 passing)
 
 ## Blocked tasks
 - None
 
 ## Exact next action
-Phase 6: verify PoB code / pobb.in / pastebin build-code formats (the `[?]` item) before building the build importer.
+Phase 7: portfolio manager with manual entries (league-scoped), virtual balances in Divine.

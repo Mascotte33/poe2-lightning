@@ -17,7 +17,7 @@
 - Trade execution: intentionally not built (TECHNICAL_DECISIONS D-001).
 
 ## Incomplete features
-- Everything from Phase 6 onward (see ROADMAP.md).
+- Everything from Phase 7 onward (see ROADMAP.md).
 - Logging setup is per process: the first component to call `setup_logging` names the log file.
 
 - League flags are derived from names (`HC ` prefix, `Standard`/`Hardcore`); the trade2 leagues list carries no flags. Private leagues are never in that list, so they are not registered yet.
@@ -28,13 +28,16 @@
 - Trend and forecast are a straight-line fit over the window; they do not model league-start decay or patches. Forecasts are ESTIMATED only.
 - `currency_analysis` and `scan` aggregate in Python before paginating; fine for hundreds of assets per league.
 - CX currency analysis reports ratios in the pair's own base/quote; no conversion to Divine yet.
+- Build import: pastebin raw URL comes from PoB's source and is not verified live; other build sites (poe.ninja, maxroll, …) are rejected — paste the PoB code instead. Builds are parsed, not stored.
+- Demand signals need listing counts, so only poe.ninja unique categories qualify; exchange currency rows carry volume, not listings.
+- Arbitrage is indicative: both sides are hourly aggregates, not a live order book. CX↔poe.ninja mapping covers 4 currencies (divine, exalted, chaos, alch; `ponytail:` in signals.py); WIDE_SPREAD (>10%) and LOW_VOLUME (<10) thresholds are fixed for every pair.
 - CX backfill re-requests hours that held no rows for registered leagues (cheap, CDN-cached; noted as `ponytail:` in cx.py).
 
 ## Blocked tasks
 - None.
 
 ## Needs investigation
-- PoB code / pobb.in / pastebin formats for Build Tracker (start of Phase 6).
+- None.
 
 ## Security concerns
 - Repository is public: `.env`, `data/`, `logs/`, backups and `*.db` are gitignored. The app never stores the user's session cookie or password.

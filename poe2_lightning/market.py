@@ -115,13 +115,24 @@ def currency_analysis(session: Session, league_id: int, hours: int = 24, limit: 
     return out[offset:offset + limit]
 
 
-def _series_by_asset(session, league_id, category, since):
-    src = _sources(session)
+def _series_by_asset(session, league_id, category, since, names=None):
+    src, q = _sources(session), _prices(league_id, category=category, since=since)
+    if names is not None:
+        q = q.where(Asset.name.in_(names))
     by_asset = defaultdict(list)
-    for p, a in session.execute(_prices(league_id, category=category, since=since)
-                                .order_by(PriceHistory.asset_id, PriceHistory.ts)):
+    for p, a in session.execute(q.order_by(PriceHistory.asset_id, PriceHistory.ts)):
         by_asset[a].append((p, src[p.source_id]))
     return by_asset
+
+
+def _freshness(session, cache, obs, league_id, now):
+    """Worse of the source's last success (per league) and the newest point's own age."""
+    last, src = obs[-1]
+    if src.name not in cache:
+        cache[src.name] = source_freshness(session, src.name, league_id, now)
+    if read_status(last.quality_status, last.ts, src, now) == STALE and cache[src.name] == FRESH:
+        return STALE
+    return cache[src.name]
 
 
 def scan(session: Session, league_id: int, category: str | None = None, hours: int = 48, limit: int = 50,
@@ -132,14 +143,10 @@ def scan(session: Session, league_id: int, category: str | None = None, hours: i
     """
     _check_page(limit, offset)
     now = now or datetime.now(UTC)
-    fresh_cache, out = {}, []
+    cache, out = {}, []
     for a, obs in _series_by_asset(session, league_id, category, now - timedelta(hours=hours)).items():
-        last, src = obs[-1]
-        if src.name not in fresh_cache:
-            fresh_cache[src.name] = source_freshness(session, src.name, league_id, now)
-        freshness = fresh_cache[src.name]
-        if read_status(last.quality_status, last.ts, src, now) == STALE and freshness == FRESH:
-            freshness = STALE
+        last, _ = obs[-1]
+        freshness = _freshness(session, cache, obs, league_id, now)
         s = analytics.opportunity_score([(p.ts, p.value) for p, _ in obs], last.volume, freshness,
                                         estimated_input=any(p.quality_status in _LOW_QUALITY for p, _ in obs))
         out.append(dict(asset_id=a.id, name=a.name, category=a.category, value=last.value,
