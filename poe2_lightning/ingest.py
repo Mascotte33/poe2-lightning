@@ -39,10 +39,14 @@ def get_source(session: Session, name: str) -> DataSource:
     return src
 
 
+def _status_query(source_id, league_id):
+    return select(SourceStatus).where(SourceStatus.source_id == source_id,
+                                      SourceStatus.league_id.is_(None) if league_id is None
+                                      else SourceStatus.league_id == league_id)
+
+
 def _status(session, source_id, league_id):
-    st = session.scalar(select(SourceStatus).where(SourceStatus.source_id == source_id,
-                                                   SourceStatus.league_id.is_(None) if league_id is None
-                                                   else SourceStatus.league_id == league_id))
+    st = session.scalar(_status_query(source_id, league_id))
     if st is None:
         st = SourceStatus(source_id=source_id, league_id=league_id, consecutive_failures=0)
         session.add(st)
@@ -81,8 +85,8 @@ def source_freshness(session: Session, source_name: str, league_id: int | None =
     """FRESH / STALE / UNAVAILABLE from the last successful collection (computed at read time, never stored)."""
     now = now or datetime.now(UTC)
     src = get_source(session, source_name)
-    st = _status(session, src.id, league_id)
-    if st.last_success is None:
+    st = session.scalar(_status_query(src.id, league_id))  # read-only: never creates a status row
+    if st is None or st.last_success is None:
         return UNAVAILABLE
     return STALE if (now - _utc(st.last_success)).total_seconds() > src.freshness_threshold_s else FRESH
 

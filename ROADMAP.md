@@ -50,12 +50,12 @@ Acceptance: source-failure, malformed-payload, stale and duplicate tests pass; r
 
 ## Phase 5 — Market Scanner and Analytics  → v0.4.0
 Depends on: Phase 4
-- [ ] Asset categories backed by real sources
-- [ ] Market snapshots and price history queries (paginated)
-- [ ] Currency analysis (CX ratios, spreads, volume)
-- [ ] Trend detection
-- [ ] Opportunity Score 0–100 with confidence; reduced by missing/stale data
-- [ ] Price predictions marked ESTIMATED, with confidence
+- [x] Asset categories backed by real sources
+- [x] Market snapshots and price history queries (paginated)
+- [x] Currency analysis (CX ratios, spreads, volume)
+- [x] Trend detection
+- [x] Opportunity Score 0–100 with confidence; reduced by missing/stale data
+- [x] Price predictions marked ESTIMATED, with confidence
 Acceptance: trend and score tests reproducible on fixed fixtures.
 
 ## Phase 6 — Build Tracker and Arbitrage  → v0.5.0

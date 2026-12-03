@@ -17,12 +17,17 @@
 - Trade execution: intentionally not built (TECHNICAL_DECISIONS D-001).
 
 ## Incomplete features
-- Everything from Phase 5 onward (see ROADMAP.md).
+- Everything from Phase 6 onward (see ROADMAP.md).
 - Logging setup is per process: the first component to call `setup_logging` names the log file.
 
 - League flags are derived from names (`HC ` prefix, `Standard`/`Hardcore`); the trade2 leagues list carries no flags. Private leagues are never in that list, so they are not registered yet.
 - Default league: when two softcore leagues first appear in the same sync, the one GGG lists first wins (both have the same `first_seen`).
 - Collectors run only when called; scheduling arrives with the worker (Phase 9).
+- Trend signals and Opportunity Scores are computed at read time and not stored (no history of past scores yet); add tables when alerts or the dashboard need score history.
+- Opportunity Score liquidity uses one absolute volume scale (10 000 in the reference currency) for every category; uniques may rank low on liquidity (`ponytail:` in analytics.py).
+- Trend and forecast are a straight-line fit over the window; they do not model league-start decay or patches. Forecasts are ESTIMATED only.
+- `currency_analysis` and `scan` aggregate in Python before paginating; fine for hundreds of assets per league.
+- CX currency analysis reports ratios in the pair's own base/quote; no conversion to Divine yet.
 - CX backfill re-requests hours that held no rows for registered leagues (cheap, CDN-cached; noted as `ponytail:` in cx.py).
 
 ## Blocked tasks
