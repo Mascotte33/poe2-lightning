@@ -3,7 +3,7 @@
 - **Current phase:** v1.1.0 gap fixes complete (all phases done)
 - **Current task:** none in progress
 - **Overall progress:** 100%
-- **Last update:** 2026-12-03
+- **Last update:** 2026-12-07
 
 ## Completed phases
 - Phase 1 — Research and Architecture (v0.1.0)
@@ -48,7 +48,7 @@ None
 - None
 
 ## Failed tests
-- None (143/143 passing)
+- None (144/144 passing)
 
 ## Blocked tasks
 - None

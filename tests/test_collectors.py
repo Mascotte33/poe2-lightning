@@ -129,7 +129,7 @@ def test_same_hour_changed_payload_does_not_duplicate_rows(session):
 
 @pytest.mark.parametrize("payload", [
     {"core": {"primary": "divine"}, "lines": [{"id": "x"}], "items": []},  # missing primaryValue
-    {"lines": [], "items": []},  # missing core
+    {"lines": [{"id": "x", "primaryValue": 1.0}], "items": []},  # missing core
     ["not", "an", "object"],
 ])
 def test_malformed_ninja_payload_is_source_error(session, payload):
@@ -140,9 +140,12 @@ def test_malformed_ninja_payload_is_source_error(session, payload):
     assert count(session, PriceHistory) == 0 and count(session, MarketSnapshot) == 0
 
 
-def test_ninja_unknown_league_empty_lines_is_source_error(session):
+@pytest.mark.parametrize("empty", [
+    {"core": {"items": [], "rates": {}, "primary": "chaos"}, "lines": [], "items": []},
+    {"lines": [], "items": []},  # live payload for a league with no data: no core at all
+])
+def test_ninja_unknown_league_empty_lines_is_source_error(session, empty):
     lg = league(session)
-    empty = {"core": {"items": [], "rates": {}, "primary": "chaos"}, "lines": [], "items": []}
     assert collect_exchange(session, FakeClient({"exchange": empty}), lg, "Currency", NOW) is None
     assert "no data" in status(session, "ninja_exchange", lg.id).last_error
 

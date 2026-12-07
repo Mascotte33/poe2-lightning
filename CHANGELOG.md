@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased] — 2026-12-07
+- **Files:** poe2_lightning/ninja.py, tests/test_collectors.py.
+- **Bugs fixed:** poe.ninja sends `{"lines": []}` with no `core` for leagues that have no data in a category (e.g. uniques in Standard/Hardcore). The empty check ran after validation, so this was logged as a ValidationError. It now records the clean "no data for league" source error. Found in the 2026-12-07 live verification run.
+- **Tests executed:** the empty-lines test now also covers the payload with no `core`.
+- **Test results:** 144 passed.
+
 ## [1.1.0] — 2026-12-03 — Gap fixes
 - **Files:** poe2_lightning/trade.py (new), tuning.py (new), http.py, alerts.py, worker.py, config.py, dashboard.py, ui_strings.py, tests/test_trade.py (new), tests/fixtures/trade2_search.json and trade2_fetch.json (new, anonymized), tests/test_http.py, test_collectors.py, test_dashboard.py, test_phase9.py, version bump, docs (README, ROADMAP, KNOWN_ISSUES, TECHNICAL_DECISIONS D-012, FINAL_TEST_REPORT, PROJECT_STATUS).
 - **Features:**

@@ -55,9 +55,10 @@ def _collect(session, client, source, league: League, type_, now, model, to_rows
     url = SOURCES[source][1] + "?" + urlencode({"league": league.name, "type": type_})
 
     def ingest(src, payload):
-        data = model.model_validate(payload)
-        if not data.lines:  # unknown league / type: 200 with empty lines
+        # unknown league / type: 200 with empty lines (and sometimes no core) -> clean "no data", not a ValidationError
+        if isinstance(payload, dict) and payload.get("lines") == []:
             raise SourceError(f"{source} {type_}: no data for league {league.name!r}")
+        data = model.model_validate(payload)
         if not new_snapshot(session, src, league.id, ts, payload, len(data.lines), {"type": type_}):
             return 0
         assets, values = to_rows(data)
