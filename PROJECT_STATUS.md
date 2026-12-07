@@ -54,4 +54,4 @@ None
 - None
 
 ## Exact next action
-Await the user's decision on merging `develop` (v1.1.0) into `main`.
+None. v1.1.0 is on both `develop` and `main`; new work starts from the user's next request.
