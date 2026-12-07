@@ -1,10 +1,11 @@
-# Final Test Report — poe2-lightning v1.0.0, updated for v1.1.0
+# Final Test Report — poe2-lightning v1.0.0, updated for v1.1.1
 
 Date: 2026-12-03 · Branch: `develop` · Python 3.13 · Windows 11.
 Every test uses recorded fixtures and temporary SQLite DBs. The only live calls are the v1.1.0 smoke run (§6), made by a script outside the repo on a scratch DB.
 
 ## 1. Full test run
 - v1.1.0: `python -m pytest`: **143 passed** in about 22 s (7 new: retention, backoff, thresholds, restore UI, trade listings).
+- v1.1.1: `python -m pytest`: **144 passed** (1 new case: poe.ninja empty payload without `core`).
 - v1.0.0: `python -m pytest`: **136 passed** in about 20 s. The suite covers foundation, leagues, collectors, analytics, phases 6, 7 and 9, the dashboard, and end-to-end.
 - New in Phase 10: `tests/test_e2e.py`. It runs the whole flow on one DB:
   - `alembic upgrade head` on a fresh temp DB.

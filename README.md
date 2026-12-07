@@ -2,7 +2,7 @@
 
 A free, local Path of Exile 2 market-analysis assistant: collects public market data, tracks prices per league, flags opportunities, and lets you paper-trade strategies.
 
-> **Status:** v1.1.0 — all 10 phases done plus the v1.1 gap fixes; final test results in [FINAL_TEST_REPORT.md](FINAL_TEST_REPORT.md) — see [PROJECT_STATUS.md](PROJECT_STATUS.md) and [ROADMAP.md](ROADMAP.md).
+> **Status:** v1.1.1 — all 10 phases done plus the v1.1 gap fixes and a v1.1.1 bug fix; final test results in [FINAL_TEST_REPORT.md](FINAL_TEST_REPORT.md) — see [PROJECT_STATUS.md](PROJECT_STATUS.md) and [ROADMAP.md](ROADMAP.md).
 
 ## What it does
 - Track prices and Currency Exchange ratios for every PoE2 league, strictly separated per league.

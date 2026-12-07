@@ -113,3 +113,6 @@ Depends on: all
 - [x] Restore a backup from System Health
 - [x] Live trade listings + copy-whisper + trade-site link (D-012)
 - [x] First live smoke run on a scratch DB (FINAL_TEST_REPORT §6)
+
+## v1.1.1 — Bug fix
+- [x] poe.ninja empty payload without `core` reported as "no data", not a ValidationError

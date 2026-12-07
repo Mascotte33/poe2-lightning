@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased] — 2026-12-07
+## [1.1.1] — 2026-12-07 — poe.ninja empty-payload fix
 - **Files:** poe2_lightning/ninja.py, tests/test_collectors.py.
 - **Bugs fixed:** poe.ninja sends `{"lines": []}` with no `core` for leagues that have no data in a category (e.g. uniques in Standard/Hardcore). The empty check ran after validation, so this was logged as a ValidationError. It now records the clean "no data for league" source error. Found in the 2026-12-07 live verification run.
 - **Tests executed:** the empty-lines test now also covers the payload with no `core`.

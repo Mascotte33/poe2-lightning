@@ -1,6 +1,6 @@
 # Project Status — poe2-lightning
 
-- **Current phase:** v1.1.0 gap fixes complete (all phases done)
+- **Current phase:** v1.1.1 released (all phases done)
 - **Current task:** none in progress
 - **Overall progress:** 100%
 - **Last update:** 2026-12-07
@@ -17,6 +17,7 @@
 - Phase 9 — Background Worker and Alerts (v0.8.0)
 - Phase 10 — Final Testing (v1.0.0)
 - Gap fixes (v1.1.0)
+- poe.ninja empty-payload fix (v1.1.1)
 
 ## Remaining phases
 None
@@ -54,4 +55,4 @@ None
 - None
 
 ## Exact next action
-None. v1.1.0 is on both `develop` and `main`; new work starts from the user's next request.
+None. v1.1.1 is on both `develop` and `main`; new work starts from the user's next request.
