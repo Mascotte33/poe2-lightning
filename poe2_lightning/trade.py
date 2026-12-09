@@ -9,7 +9,7 @@ from poe2_lightning.http import SourceError
 
 SEARCH = "https://www.pathofexile.com/api/trade2/search/poe2/{}"
 FETCH = "https://www.pathofexile.com/api/trade2/fetch/{}?query={}"
-SITE = "https://www.pathofexile.com/trade2/search/poe2/{}/{}"  # UNVERIFIED: the page sits behind a browser check
+SITE = "https://www.pathofexile.com/trade2/search/poe2/{}/{}"  # page URL UNVERIFIED: Cloudflare bot check blocks automated browsers
 MAX_LISTINGS = 10  # trade2 fetch takes at most 10 ids per call
 
 
@@ -19,7 +19,8 @@ def listings(client, league: str, name: str, unique: bool = True, online: bool =
 
     trade2 matches uniques by `name` and everything else by base `type` (a `name` query for a non-unique is a 400).
     `max_price` adds a price ceiling so the saved search (and its live view) only shows underpriced listings.
-    UNVERIFIED: the price-filter shape and the `/live` page are not in a recorded fixture.
+    Price filter verified live 2026-12-09 (Standard, Bramblejack: 163 listings uncapped, 60 at max 5 exalted).
+    UNVERIFIED: the `/live` page itself (behind Cloudflare; open it once by hand).
     """
     q: dict = {"query": {"status": {"option": "online" if online else "any"}, "name" if unique else "type": name},
                "sort": {"price": "asc"}}

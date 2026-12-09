@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased] — 2026-12-09 — Live search: price filter verified against the real trade API
+- **Files:** poe2_lightning/trade.py (docstrings); ROADMAP.md, KNOWN_ISSUES.md.
+- **Changes:** One anonymous trade2 search (Standard, Bramblejack) with `trade_filters.price.max = 5`, option `exalted`. The API accepted it and narrowed 163 listings to 60, all priced under the cap. The search and `/live` page could not be opened by an automated browser because of a Cloudflare bot check. That page URL stays UNVERIFIED until someone opens it by hand. No code behaviour changed.
+- **Tests executed:** full suite.
+- **Test results:** 148 passed.
+
 ## [Unreleased] — 2026-12-09 — Arbitrage: 0%-spread pairs that match poe.ninja read "No"
 - **Files:** poe2_lightning/dashboard.py; tests/test_dashboard.py; KNOWN_ISSUES.md, PROJECT_STATUS.md.
 - **Changes:** A pair whose CX prints one price per hour (0% spread) and lands within 15% of poe.ninja now shows "No: CX matches poe.ninja" in the main table instead of under suspect pairs. Further off, it stays suspect, so single trades never become Buy/Sell signals.

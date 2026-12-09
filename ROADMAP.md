@@ -140,7 +140,8 @@ Depends on: all
 - [x] Live search page with price-capped official live-search links (replaces Scanner)
 - [x] Forecast and Demand columns in Market; Forecast, Demand and Portfolio pages removed
 - [x] Arbitrage table with plain verdicts; suspect pairs flagged
-- [ ] Verify the live-search URL and price-filter shape against the real trade site
+- [x] Verify the price-filter shape against the real trade API (live call 2026-12-09)
+- [ ] Confirm the `/live` page URL by hand (site is behind a Cloudflare bot check)
 - [x] Icons in Live search and Arbitrage; Build tracker item table + item search
 - [x] Fix CX↔poe.ninja mapping behind the "suspect" arbitrage pairs (tier icons; remaining suspects are thin CX hours)
 - [x] Arbitrage: CX mid from the window median, not the last hour
