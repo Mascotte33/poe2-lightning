@@ -62,16 +62,16 @@ def test_default_league_preselected(leagues):
 
 def test_selected_league_filters_snapshot(leagues):
     a, b = leagues
-    values = lambda at: set(at.dataframe[0].value["value"])  # noqa: E731
+    values = lambda at: set(at.table[0].value["value"])  # noqa: E731
     assert 0.061 in values(app(T.SNAPSHOT, a)) and 0.07 not in values(app(T.SNAPSHOT, a))
     assert values(app(T.SNAPSHOT, b)) == {0.07}
 
 
 def test_selected_league_filters_history_and_scanner(leagues):
     a, b = leagues
-    assert len(app(T.HISTORY, a).dataframe[0].value) == 12 and len(app(T.HISTORY, b).dataframe[0].value) == 1
-    assert set(app(T.SCANNER, b).dataframe[0].value["value"]) == {0.07}
-    assert not app(T.CX, b).dataframe and len(app(T.CX, a).dataframe[0].value) == 1
+    assert len(app(T.HISTORY, a).table[0].value) == 12 and len(app(T.HISTORY, b).table[0].value) == 1
+    assert set(app(T.SCANNER, b).table[0].value["value"]) == {0.07}
+    assert not app(T.CX, b).table and len(app(T.CX, a).table[0].value) == 1
 
 
 def test_estimated_and_simulated_labels(leagues):
@@ -83,7 +83,7 @@ def test_build_import_from_pasted_code(leagues):
     at = app(T.BUILDS)
     at.text_area[0].input(CODE)
     at.button[0].click().run()
-    assert not at.exception and not at.error and at.dataframe  # uniques listed, NO_PRICE for unpriced ones
+    assert not at.exception and not at.error and at.table  # uniques listed, NO_PRICE for unpriced ones
 
 
 def test_portfolio_create_and_record_in_selected_league(leagues):
@@ -93,7 +93,7 @@ def test_portfolio_create_and_record_in_selected_league(leagues):
     at.number_input[0].set_value(30.0)
     at.button[1].click().run()
     assert not at.exception and not at.error
-    assert set(at.dataframe[0].value["quantity"]) == {30.0}
+    assert set(at.table[0].value["quantity"]) == {30.0}
     assert app(T.PORTFOLIO, leagues[1]).info[0].value == T.NO_PORTFOLIO  # league B has none
 
 
@@ -107,7 +107,7 @@ def test_backup_button(leagues):
     at = app(T.SETTINGS)
     at.button[0].click().run()
     assert at.success[0].value.startswith(T.BACKUP_DONE.split("{")[0])
-    assert "discord" not in str([d.value for d in at.dataframe]).lower()
+    assert "discord" not in str([d.value for d in at.table]).lower()
 
 
 def _by_label(widgets, label):
@@ -161,7 +161,7 @@ def test_watchlist_form_saves_and_deletes(leagues):
     above = next(n for n in at.number_input if n.label == T.WATCH_ABOVE)
     above.set_value(1.0)
     next(b for b in at.button if b.label == T.WATCH_SAVE).click().run()
-    assert not at.exception and list(at.dataframe[0].value["above"]) == [1.0]
+    assert not at.exception and list(at.table[0].value["above"]) == [1.0]
     next(b for b in at.button if b.label == T.WATCH_DELETE).click().run()
     assert not at.exception and T.NO_WATCHES in [i.value for i in at.info]
 

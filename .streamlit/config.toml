@@ -9,3 +9,6 @@ magicEnabled = false
 
 [browser]
 gatherUsageStats = false
+
+[client]
+disableDataExport = true

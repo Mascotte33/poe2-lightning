@@ -60,8 +60,8 @@ def _table(rows):
     if not rows:
         st.info(T.NO_DATA)
         return
-    st.dataframe([{k: str(v) if isinstance(v, (dict, list)) else v for k, v in r.items()} for r in rows],
-                 hide_index=True)
+    st.table([{k: str(v) if isinstance(v, (dict, list)) else v for k, v in r.items()} for r in rows],
+              hide_index=True)
 
 
 def _category(key):
@@ -123,11 +123,11 @@ def market_page(s, lg):
 
 def overview(s, lg):
     st.subheader(T.FRESHNESS)
-    st.dataframe([dict(source=n, scope="all leagues" if n in GLOBAL_SOURCES else "this league",
-                       freshness=source_freshness(s, n, None if n in GLOBAL_SOURCES else lg)) for n in SOURCES],
-                 hide_index=True)
+    st.table([dict(source=n, scope="all leagues" if n in GLOBAL_SOURCES else "this league",
+                   freshness=source_freshness(s, n, None if n in GLOBAL_SOURCES else lg)) for n in SOURCES],
+             hide_index=True)
     st.subheader(T.CATALOG)
-    st.dataframe(market.categories(s), hide_index=True)
+    st.table(market.categories(s), hide_index=True)
 
 
 def snapshot(s, lg):
@@ -361,9 +361,9 @@ def settings_page(s, lg):
         tuning.set_freshness(s, {n: SOURCES[n][2] for n in fresh if n in SOURCES})
         st.rerun()
     st.subheader(T.RESOURCES)
-    st.dataframe([dict(name=n, value=str(getattr(settings, n)))
-                  for n in ("data_dir", "log_dir", "backup_dir", "backup_keep", "retention_days", "log_level")],
-                 hide_index=True)
+    st.table([dict(name=n, value=str(getattr(settings, n)))
+              for n in ("data_dir", "log_dir", "backup_dir", "backup_keep", "retention_days", "log_level")],
+             hide_index=True)
 
 
 PAGES = {T.MARKET: market_page, T.OVERVIEW: overview, T.SNAPSHOT: snapshot, T.HISTORY: history, T.CX: exchange, T.SCANNER: scanner,

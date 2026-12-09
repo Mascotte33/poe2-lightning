@@ -1,5 +1,12 @@
 # Changelog
 
+## [Unreleased] — 2026-12-09 — Static read-only tables
+- **Files:** poe2_lightning/dashboard.py, .streamlit/config.toml, tests/test_dashboard.py.
+- **Changes:**
+  - Overview, Settings and all list tables now use `st.table`: static, with no toolbar, sort, search or fullscreen.
+  - The Market item table stays `st.dataframe`, because row selection drives the detail panel.
+  - CSV download and copy are disabled app-wide (`client.disableDataExport`).
+
 ## [Unreleased] — 2026-12-09 — Market page redesign
 - **Files:** poe2_lightning/dashboard.py, market.py, models.py, ninja.py, ui_strings.py, .streamlit/config.toml, migrations/versions/0005_asset_icon_url.py (new), tests/test_analytics.py, test_dashboard.py, test_e2e.py, test_gapfix2.py.
 - **Features:**
