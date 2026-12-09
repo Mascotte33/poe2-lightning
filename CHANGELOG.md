@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased] — 2026-12-09 — Live search: `/live` page confirmed by hand
+- **Files:** poe2_lightning/trade.py (comments); ROADMAP.md, KNOWN_ISSUES.md, CHANGELOG.md.
+- **Changes:** The generated `/live` link opened in a normal logged-in browser and showed "Live Search: Searching…" for PoE2 Standard. The search id is a gzip+base64 copy of the query (name Bramblejack, online, price max 5 exalted). The item box on the page stays empty for a name-only unique query. No code behaviour changed.
+- **Tests executed:** full suite.
+- **Test results:** 148 passed.
+
 ## [Unreleased] — 2026-12-09 — Live search: price filter verified against the real trade API
 - **Files:** poe2_lightning/trade.py (docstrings); ROADMAP.md, KNOWN_ISSUES.md.
 - **Changes:** One anonymous trade2 search (Standard, Bramblejack) with `trade_filters.price.max = 5`, option `exalted`. The API accepted it and narrowed 163 listings to 60. The search and `/live` page could not be opened by an automated browser because of a Cloudflare bot check. That page URL stays UNVERIFIED until someone opens it by hand. No code behaviour changed.
