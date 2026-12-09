@@ -187,7 +187,7 @@ def _forecast(f, now_value):
     return f":gray[{txt} (weak)]" if f["confidence"] < 0.3 else f':{"green" if up else "red"}[{txt}]'
 
 
-def listings(s, lg, name, unique, value, currency, key="listings"):
+def listings(s, lg, name, unique, value, currency, key="listings", stats=None):
     """Search trade2 with a max-price ceiling; links to the result and its live view (new listings stream in)."""
     st.subheader(T.LISTINGS)
     st.caption(T.LISTINGS_NOTE)
@@ -198,7 +198,7 @@ def listings(s, lg, name, unique, value, currency, key="listings"):
         return
     try:
         r = trade.listings(Client(), s.get(League, lg).name, name, unique,
-                           max_price=cap or None, currency=currency)
+                           max_price=cap or None, currency=currency, stats=stats)
     except SourceError as e:
         return st.error(f"{T.LISTINGS_ERROR} {e}")
     with st.container(horizontal=True):
@@ -300,6 +300,11 @@ def _all_prices(s, lg):
     return out
 
 
+@st.cache_data(ttl=86400)
+def _stat_ids() -> dict:
+    return trade.stat_ids(Client().get_json(trade.STATS))
+
+
 def _item_rows(names, prices, art, cur):
     rows = []
     for n, base, rar in names:
@@ -336,9 +341,20 @@ def build_tracker(s, lg):
                             placeholder=T.LIVE_PICK_HINT, key="build_item")
         if pick:  # uniques search by name, everything else by base type (a rare's name is random)
             n, base, rar = pick
-            p = prices.get(n)
+            p, stats = prices.get(n), None
+            if rar != "UNIQUE" and (mods := next((i.get("mods") for i in b["items"] if i["name"] == n), None)):
+                try:
+                    filters, missed = trade.match_mods(mods, _stat_ids())
+                except SourceError as e:
+                    st.warning(f"{T.LISTINGS_ERROR} {e}")
+                else:
+                    texts = [t for _, t in mods if t not in missed]
+                    keep = st.multiselect(T.BUILD_MODS, texts, placeholder=T.BUILD_MODS_HINT, key=f"build_mods_{n}")
+                    stats = [f for f, t in zip(filters, texts) if t in keep]
+                    if missed:
+                        st.caption(T.BUILD_MODS_MISSED.format(", ".join(missed)))
             listings(s, lg, n if rar == "UNIQUE" or not base else base, rar == "UNIQUE",
-                     p and p["value"], p["reference_currency"] if p else "exalted", key="build")
+                     p and p["value"], p["reference_currency"] if p else "exalted", key="build", stats=stats)
         if gems:
             st.markdown(f"**{T.BUILD_GEMS}** " + " \u00b7 ".join(_img(art.get(g)) + g for g in gems))
     q = st.text_input(T.FIND_ITEM, placeholder=T.FIND_ITEM_HINT).strip().lower()

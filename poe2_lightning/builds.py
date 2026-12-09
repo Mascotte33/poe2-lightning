@@ -60,7 +60,24 @@ def _item(text: str) -> dict | None:
         return None
     rarity = lines[0].removeprefix("Rarity: ").upper()
     two_line = rarity in ("RARE", "UNIQUE") and len(lines) > 2
-    return dict(rarity=rarity, name=lines[1] if len(lines) > 1 else None, base=lines[2] if two_line else None)
+    return dict(rarity=rarity, name=lines[1] if len(lines) > 1 else None, base=lines[2] if two_line else None,
+                mods=_mods(lines))
+
+
+def _mods(lines: list[str]) -> tuple:
+    """Mod lines after PoB's 'Implicits: N' -> ((kind, text), ...); kind is implicit/explicit or a {tag} like desecrated."""
+    start = next((i for i, ln in enumerate(lines) if ln.startswith("Implicits: ")), None)
+    if start is None:
+        return ()
+    n, out = int(lines[start].split(": ")[1]), []
+    for i, ln in enumerate(lines[start + 1:]):
+        tags = re.findall(r"\{(\w+)[^}]*\}", ln)
+        text = re.sub(r"\{[^}]*\}", "", ln).strip()
+        kind = next((k for k in tags if k in ("desecrated", "crafted", "rune", "enchant", "fractured")),
+                    "implicit" if i < n else "explicit")
+        if text and text != "Corrupted":
+            out.append((kind, text))
+    return tuple(out)
 
 
 def parse(root: ET.Element) -> dict:

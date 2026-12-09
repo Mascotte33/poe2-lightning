@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased] — 2026-12-09 — Build tracker: search rares by their mods
+- **Files:** poe2_lightning/builds.py, trade.py, dashboard.py, ui_strings.py; tests/test_trade.py, tests/test_dashboard.py, tests/fixtures/trade2_stats.json; KNOWN_ISSUES.md, PROJECT_STATUS.md, ROADMAP.md.
+- **Changes:** Build items now keep their mod lines. For a rare, "Must have these mods (rares)" lists its mods. Each picked mod becomes a trade2 stat filter with min = 80% of the roll; ids come from the verified `/api/trade2/data/stats` endpoint, cached for a day. Mods with no exact match are listed as "Not searchable on trade". Checked live on Standard: Foe Gyre with +86 to maximum Life found 714 listings, against 6765 for its base type alone.
+- **Tests executed:** full suite.
+- **Test results:** 151 passed.
+
 ## [Unreleased] — 2026-12-09 — Build tracker: live search per build item
 - **Files:** poe2_lightning/dashboard.py, builds.py, ui_strings.py; tests/test_dashboard.py, tests/test_phase6.py; KNOWN_ISSUES.md, PROJECT_STATUS.md, ROADMAP.md.
 - **Changes:** Under the build's item table, "Set up a live search" picks any item and creates a trade2 search with "Open live search" / "Open search" links. Uniques are searched by name; other items by base type. The max price defaults to 70% of the item's price. A poe.ninja link now says to paste its "Import code for Path of Building", because poe.ninja blocks app fetches. Checked in the running app: Soul Hope gave a `/live` link (1711 listings).

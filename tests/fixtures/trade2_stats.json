@@ -1,0 +1,288 @@
+{
+ "result": [
+  {
+   "id": "explicit",
+   "label": "Explicit",
+   "entries": [
+    {
+     "id": "explicit.stat_1050105434",
+     "text": "# to maximum Mana",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_4220027924",
+     "text": "#% to Cold Resistance",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_3299347043",
+     "text": "# to maximum Life",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_3372524247",
+     "text": "#% to Fire Resistance",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_1671376347",
+     "text": "#% to Lightning Resistance",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_3261801346",
+     "text": "# to Dexterity",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_328541901",
+     "text": "# to Intelligence",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_3917489142",
+     "text": "#% increased Rarity of Items found",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_3325883026",
+     "text": "# Life Regeneration per second",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_3032590688",
+     "text": "Adds # to # Physical Damage to Attacks",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_803737631",
+     "text": "# to Accuracy Rating",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_2923486259",
+     "text": "#% to Chaos Resistance",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_1509134228",
+     "text": "#% increased Physical Damage",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_4067062424",
+     "text": "Adds # to # Cold damage to Attacks",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_2106365538",
+     "text": "#% increased Evasion Rating",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_3981240776",
+     "text": "# to Spirit",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_2250533757",
+     "text": "#% increased Movement Speed",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_1573130764",
+     "text": "Adds # to # Fire damage to Attacks",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_1379411836",
+     "text": "# to all Attributes",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_1940865751",
+     "text": "Adds # to # Physical Damage",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_2557965901",
+     "text": "Leech #% of Physical Attack Damage as Life",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_681332047",
+     "text": "#% increased Attack Speed",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_518292764",
+     "text": "#% to Critical Hit Chance",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_707457662",
+     "text": "Leech #% of Physical Attack Damage as Mana",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_669069897",
+     "text": "Leeches #% of Physical Damage as Mana",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_2194114101",
+     "text": "#% increased Critical Hit Chance for Attacks",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_624954515",
+     "text": "#% increased Accuracy Rating",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_2487305362",
+     "text": "#% increased Magnitude of Poison you inflict",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_1241625305",
+     "text": "#% increased Damage with Bow Skills",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_3759735052",
+     "text": "#% increased Attack Speed with Bows",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_1852872083",
+     "text": "#% increased Damage with Hits against Rare and Unique Enemies",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_3033371881",
+     "text": "Gain Deflection Rating equal to #% of Evasion Rating",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_1994296038",
+     "text": "Small Passive Skills in Radius also grant #% increased Evasion Rating",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_3865605585",
+     "text": "Notable Passive Skills in Radius also grant #% increased Critical Hit Chance for Attacks",
+     "type": "explicit"
+    },
+    {
+     "id": "explicit.stat_2610562860",
+     "text": "Small Passive Skills in Radius also grant #% chance to Blind Enemies on Hit with Attacks",
+     "type": "explicit"
+    }
+   ]
+  },
+  {
+   "id": "implicit",
+   "label": "Implicit",
+   "entries": [
+    {
+     "id": "implicit.stat_2901986750",
+     "text": "#% to all Elemental Resistances",
+     "type": "implicit"
+    },
+    {
+     "id": "implicit.stat_328541901",
+     "text": "# to Intelligence",
+     "type": "implicit"
+    },
+    {
+     "id": "implicit.stat_3032590688",
+     "text": "Adds # to # Physical Damage to Attacks",
+     "type": "implicit"
+    },
+    {
+     "id": "implicit.stat_462041840",
+     "text": "#% of Flask Recovery applied Instantly",
+     "type": "implicit"
+    },
+    {
+     "id": "implicit.stat_2194114101",
+     "text": "#% increased Critical Hit Chance for Attacks",
+     "type": "implicit"
+    },
+    {
+     "id": "implicit.stat_3544800472",
+     "text": "#% increased Elemental Ailment Threshold",
+     "type": "implicit"
+    }
+   ]
+  },
+  {
+   "id": "enchant",
+   "label": "Enchant",
+   "entries": [
+    {
+     "id": "enchant.stat_3372524247",
+     "text": "#% to Fire Resistance",
+     "type": "enchant"
+    },
+    {
+     "id": "enchant.stat_4220027924",
+     "text": "#% to Cold Resistance",
+     "type": "enchant"
+    },
+    {
+     "id": "enchant.stat_803737631",
+     "text": "# to Accuracy Rating",
+     "type": "enchant"
+    },
+    {
+     "id": "enchant.stat_2954116742|57204",
+     "text": "Allocates Critical Exploit",
+     "type": "enchant"
+    }
+   ]
+  },
+  {
+   "id": "desecrated",
+   "label": "Desecrated",
+   "entries": [
+    {
+     "id": "desecrated.stat_4220027924",
+     "text": "#% to Cold Resistance",
+     "type": "desecrated"
+    },
+    {
+     "id": "desecrated.stat_3372524247",
+     "text": "#% to Fire Resistance",
+     "type": "desecrated"
+    },
+    {
+     "id": "desecrated.stat_1573130764",
+     "text": "Adds # to # Fire damage to Attacks",
+     "type": "desecrated"
+    },
+    {
+     "id": "desecrated.stat_3932115504",
+     "text": "Projectile Attacks have a #% chance to fire two additional Projectiles while moving",
+     "type": "desecrated"
+    },
+    {
+     "id": "desecrated.stat_587431675",
+     "text": "#% increased Critical Hit Chance",
+     "type": "desecrated"
+    },
+    {
+     "id": "desecrated.stat_501873429",
+     "text": "#% chance for Charms you use to not consume Charges",
+     "type": "desecrated"
+    },
+    {
+     "id": "desecrated.stat_3891355829|2",
+     "text": "Upgrades Radius to Large",
+     "type": "desecrated"
+    }
+   ]
+  }
+ ]
+}

@@ -33,3 +33,19 @@ def test_no_results_skips_fetch_and_bad_shape_raises():
     assert c.bodies[0]["query"]["type"] == "Nothing" and "name" not in c.bodies[0]["query"]  # non-unique: by base type
     with pytest.raises(SourceError):
         trade.listings(FakeClient({"trade2/search/": {"result": ["a"]}}), "L", "X")
+
+
+def test_rare_mods_become_stat_filters():
+    from test_phase6 import CODE
+
+    from poe2_lightning import builds
+    ids = trade.stat_ids(fixture("trade2_stats.json"))
+    gyre = next(i for i in builds.import_build(CODE, None)["items"] if i["name"] == "Foe Gyre")
+    assert gyre["mods"][0] == ("implicit", "+9% to all Elemental Resistances")
+    filters, missed = trade.match_mods(gyre["mods"] + (("explicit", "Nothing like this"),), ids)
+    assert {"id": "explicit.stat_3299347043", "value": {"min": 72.0}} in filters  # +90 to maximum Life, 80% of the roll
+    assert {"id": "explicit.stat_1573130764", "value": {"min": 12.8}} in filters  # Adds 12 to 20: mean 16
+    assert missed == ["Nothing like this"]
+    c = FakeClient({"trade2/search/": {"id": "q", "result": [], "total": 0}})
+    trade.listings(c, "L", "Prismatic Ring", unique=False, stats=filters[:2])
+    assert c.bodies[0]["query"]["stats"] == [{"type": "and", "filters": filters[:2]}]

@@ -45,7 +45,7 @@ None
 - v1.2.0: private leagues (`POE2L_PRIVATE_LEAGUES`, CX only), pinned default league (`POE2L_DEFAULT_LEAGUE`), hourly stored Opportunity Scores with a Score history chart, unique liquidity from listings, CX-derived pairs and watchlist CX fallback, logging set up in the dashboard
 
 ## Incomplete features
-- None. Remaining limits are listed in KNOWN_ISSUES (private leagues are CX-only, no stat filters in trade search, no ladder/build data).
+- None. Remaining limits are listed in KNOWN_ISSUES (private leagues are CX-only, stat filters only for build rares, no ladder/build data).
 
 ## Known bugs
 - None

@@ -91,8 +91,12 @@ def test_build_import_from_pasted_code(leagues):
 def test_build_item_opens_live_search(leagues, monkeypatch):
     from poe2_lightning import trade
     seen = []
-    monkeypatch.setattr(trade, "listings", lambda c, lg, name, unique=True, **k: seen.append((name, unique)) or dict(
+    monkeypatch.setattr(trade, "listings", lambda c, lg, name, unique=True, **k: seen.append((name, unique, k)) or dict(
         total=0, url="https://example.invalid/x", live="https://example.invalid/x/live", listings=[]))
+    from poe2_lightning.http import Client
+    real = Client.get_json
+    monkeypatch.setattr(Client, "get_json", lambda self, url, body=None: fixture("trade2_stats.json")
+                        if url == trade.STATS else real(self, url, body))
     at = app(T.BUILDS)
     at.text_area[0].input(CODE)
     at.button[0].click().run()
@@ -100,9 +104,11 @@ def test_build_item_opens_live_search(leagues, monkeypatch):
     rare = next((i["name"], i["base"], i["rarity"]) for i in builds.import_build(CODE, None)["items"]
                 if i["rarity"] == "RARE")  # a rare is searched by its base, not its random name
     box.set_value(rare).run()
+    mods = _by_label(at.multiselect, T.BUILD_MODS)
+    mods.set_value(mods.options[:1]).run()  # one picked mod -> one stat filter
     _by_label(at.button, T.LISTINGS_FIND).click().run()
-    (name, unique), = seen
-    assert not at.exception and not unique and name == rare[1]
+    (name, unique, k), = seen
+    assert not at.exception and not unique and name == rare[1] and len(k["stats"]) == 1
     assert at.link_button[0].proto.url == "https://example.invalid/x/live"
 
 def test_build_find_item(leagues):
@@ -152,7 +158,7 @@ def test_market_listings_link_to_official_site_without_whispers(leagues, monkeyp
     from poe2_lightning import trade
     seen = []
 
-    def fake(client, league, name, unique=True, online=True, max_price=None, currency=None):
+    def fake(client, league, name, unique=True, online=True, max_price=None, currency=None, stats=None):
         seen.append((league, unique, max_price, currency))
         return dict(total=1, url="https://example.invalid/x", live="https://example.invalid/x/live", listings=[
             dict(price=1, currency="exalted", seller="S#0", indexed="t", whisper="@S hi")])
