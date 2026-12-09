@@ -37,6 +37,15 @@ def test_decode_real_pobbin_build():
     assert len(b["items"]) == 19 and b["uniques"] == sorted(set(b["uniques"]))
 
 
+def test_wiki_icons_from_recorded_cargo_answer():
+    import json
+    q = builds.icon_query(["Twin Bow", "Arakaali's Gift", 'x" OR 1=1 --', None])
+    assert q.startswith(builds.WIKI_API) and "%22x+OR+1%3D1+--%22" in q  # quotes stripped from untrusted names
+    icons = builds.icons(json.loads((FIX / "wiki_icons.json").read_text(encoding="utf-8")))
+    assert icons["Twin Bow"] == builds.WIKI_FILE + "2/29/Dualstring_Bow_inventory_icon.png"  # md5 path, verified live  # file named after old base
+    assert icons["Arakaali's Gift"].endswith("Arakaali%27s_Gift_inventory_icon.png")  # &#039; unescaped
+
+
 @pytest.mark.parametrize("link,raw", [
     ("https://pobb.in/bVP8zkO37UC4", "https://pobb.in/pob/bVP8zkO37UC4"),
     ("pobb.in/bVP8zkO37UC4/", "https://pobb.in/pob/bVP8zkO37UC4"),

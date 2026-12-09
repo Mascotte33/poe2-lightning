@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased] — 2026-12-09 — Build tracker: icons for every item
+- **Files:** poe2_lightning/builds.py, dashboard.py; tests/test_phase6.py, tests/test_dashboard.py, tests/fixtures/wiki_icons.json (new); KNOWN_ISSUES.md, ROADMAP.md, PROJECT_STATUS.md.
+- **Changes:** poe.ninja only has art for uniques, so the build import now makes one read-only poe2wiki Cargo query for the inventory icon of each item name and base. Rares, magic items and jewels get their base art; poe.ninja art still wins where both exist. Images use the wiki's direct `/images/<md5>/` path, because its bot shield blocks browsers on the Special:FilePath redirect. A failed lookup is logged and never blocks the import. Checked in the running app: all 15 icons of pobb.in/bVP8zkO37UC4 load, rare Foe Blast included (Twin Bow → Dualstring Bow art).
+- **Tests executed:** full suite (the wiki answer comes from the recorded fixture).
+- **Test results:** 152 passed.
+
 ## [Unreleased] — 2026-12-09 — Build tracker: trade-style stat filter table
 - **Files:** poe2_lightning/dashboard.py, ui_strings.py; tests/test_dashboard.py; KNOWN_ISSUES.md, ROADMAP.md, PROJECT_STATUS.md.
 - **Changes:** The mod multiselect and per-mod from/to boxes are replaced by one editable table, laid out like the trade site's stat filters: a tick box, the mod, Min and Max. Min starts at 80% of the roll; a blank Min or Max means any. Checked in the running app: Foe Gyre's 7 mods listed, +90 Life ticked with Min 72.

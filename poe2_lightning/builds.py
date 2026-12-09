@@ -6,10 +6,13 @@ Read-only: nothing here logs in, posts, or touches the game (D-001).
 """
 
 import base64
+import hashlib
+import html
 import binascii
 import re
 import xml.etree.ElementTree as ET
 import zlib
+from urllib.parse import quote, urlencode
 
 # PoB BuildSiteTools.lua websiteList. pobb.in verified with a real fetch (tests/fixtures/pob_pobbin_*.txt);
 # pastebin taken from PoB's source only.
@@ -104,3 +107,29 @@ def import_build(text: str, client) -> dict:
         raise ValueError("unsupported build link; supported: pobb.in, pastebin.com, or paste the PoB code")
     code = client.get_bytes(url).decode("utf-8", "replace") if url else text
     return dict(source=url or "pasted", **parse(decode(code)))
+
+
+WIKI_API = "https://www.poe2wiki.net/api.php"
+WIKI_FILE = "https://www.poe2wiki.net/images/"
+
+
+def icon_query(names) -> str:
+    """poe2wiki Cargo query for the inventory icon of each item/base name (one read-only GET).
+    Verified live: Twin Bow -> 'File:Dualstring Bow inventory icon.png' (tests/fixtures/wiki_icons.json)."""
+    names = sorted({n.replace('"', "").replace("\\", "") for n in names if n})
+    return WIKI_API + "?" + urlencode(dict(
+        action="cargoquery", format="json", tables="items", fields="items.name,items.inventory_icon",
+        where="items.name IN (%s)" % ",".join(f'"{n}"' for n in names), limit=500))
+
+
+def icons(payload: dict) -> dict:
+    """Cargo answer -> {name: image URL}. MediaWiki hashed upload path (md5 of the file name): the wiki's
+    bot shield blocks browsers on the Special:FilePath redirect, the direct /images/ path loads."""
+    out = {}
+    for r in payload.get("cargoquery", []):
+        t = {k: html.unescape(v or "") for k, v in r.get("title", {}).items()}  # Cargo HTML-escapes ' as &#039;
+        if (f := t.get("inventory icon")) and t.get("name"):
+            f = f.removeprefix("File:").replace(" ", "_")
+            h = hashlib.md5(f.encode()).hexdigest()
+            out.setdefault(t["name"], f"{WIKI_FILE}{h[0]}/{h[:2]}/{quote(f)}")
+    return out

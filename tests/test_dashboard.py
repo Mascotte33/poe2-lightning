@@ -18,6 +18,15 @@ APP = str(FIX.parent.parent / "poe2_lightning" / "dashboard.py")
 NOW = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
 
 
+@pytest.fixture(autouse=True)
+def _wiki_fixture(monkeypatch):
+    """Build imports ask poe2wiki for item art: answer from the recorded response, never the live wiki."""
+    from poe2_lightning.http import Client
+    real = Client.get_json
+    monkeypatch.setattr(Client, "get_json", lambda self, url, body=None: fixture("wiki_icons.json")
+                        if url.startswith(builds.WIKI_API) else real(self, url, body))
+
+
 @pytest.fixture
 def leagues():
     """Fixture DB at settings.db_url: trade2 leagues + chaos priced 0.05 in league A, 0.07 in league B."""
@@ -85,6 +94,8 @@ def test_build_import_from_pasted_code(leagues):
     at.text_area[0].input(CODE)
     at.button[0].click().run()
     assert not at.exception and not at.error and at.table  # uniques listed, NO_PRICE for unpriced ones
+    items = " ".join(at.table[0].value[T.ITEM])
+    assert "Dualstring_Bow_inventory_icon.png" in items  # rare Foe Blast (Twin Bow) shows its wiki base art
 
 
 

@@ -4,6 +4,7 @@ Read-mostly view over the existing read functions. Every league-dependent page r
 No trade execution or automation (D-001).
 """
 import base64
+import logging
 import re
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -23,6 +24,7 @@ from poe2_lightning.leagues import default_league
 from poe2_lightning.log import setup_logging
 from poe2_lightning.models import Asset, DataSource, League, LeagueStatus, SourceStatus
 
+log = logging.getLogger("poe2_lightning.dashboard")
 PAGE_SIZE = 50
 GLOBAL_SOURCES = {"trade2_leagues", "cx_history"}  # collected once for all leagues (league_id NULL)
 WIKI = "https://www.poe2wiki.net/wiki/"
@@ -321,9 +323,14 @@ def build_tracker(s, lg):
     text = st.text_area(T.BUILD_INPUT)
     if st.button(T.BUILD_IMPORT) and text.strip():
         try:
-            st.session_state.build = builds.import_build(text.strip(), Client())
+            st.session_state.build = b = builds.import_build(text.strip(), Client())
         except Exception as e:  # untrusted paste/link: any decode or fetch failure is a user-facing message
             return st.error(T.BUILD_ERROR.format(e))
+        try:  # base-type art for rares (poe.ninja only has uniques); icons are cosmetic, never block import
+            b["icons"] = builds.icons(Client().get_json(builds.icon_query(
+                {x for i in b["items"] for x in (i["name"], i["base"])})))
+        except Exception:
+            log.warning("poe2wiki icons unavailable", exc_info=True)
     prices = _all_prices(s, lg)
     cur = _cur_icons(s, {p["reference_currency"] for p in prices.values()})
     if b := st.session_state.get("build"):
@@ -334,6 +341,7 @@ def build_tracker(s, lg):
         art = dict(s.execute(select(Asset.name, Asset.icon_url).where(
             Asset.name.in_({x for n, base, _ in items for x in (n, base) if x} | set(gems)),
             Asset.icon_url.is_not(None))).all())
+        art = b.get("icons", {}) | art  # poe.ninja art wins where both exist
         st.caption(T.BUILD_NOTE.format(len(items), sum(i[0] in prices for i in items)))
         with st.container(key="tbl_build"):
             st.table(_item_rows(items, prices, art, cur), hide_index=True, border="horizontal",

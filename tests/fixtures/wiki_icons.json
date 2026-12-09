@@ -1,0 +1,88 @@
+{
+ "cargoquery": [
+  {
+   "title": {
+    "name": "Antidote Charm",
+    "inventory icon": "File:Antidote Charm inventory icon.png"
+   }
+  },
+  {
+   "title": {
+    "name": "Arakaali&#039;s Gift",
+    "inventory icon": "File:Arakaali&#039;s Gift inventory icon.png"
+   }
+  },
+  {
+   "title": {
+    "name": "Barbed Bracers",
+    "inventory icon": "File:Spined Bracers inventory icon.png"
+   }
+  },
+  {
+   "title": {
+    "name": "Cavalry Boots",
+    "inventory icon": "File:Steeltoe Boots inventory icon.png"
+   }
+  },
+  {
+   "title": {
+    "name": "Emerald",
+    "inventory icon": "File:Emerald inventory icon.png"
+   }
+  },
+  {
+   "title": {
+    "name": "Iron Ring",
+    "inventory icon": "File:Iron Ring inventory icon.png"
+   }
+  },
+  {
+   "title": {
+    "name": "Lapis Amulet",
+    "inventory icon": "File:Lapis Amulet inventory icon.png"
+   }
+  },
+  {
+   "title": {
+    "name": "Prismatic Ring",
+    "inventory icon": "File:Prismatic Ring inventory icon.png"
+   }
+  },
+  {
+   "title": {
+    "name": "Time-Lost Emerald",
+    "inventory icon": "File:Time-Lost Emerald inventory icon.png"
+   }
+  },
+  {
+   "title": {
+    "name": "Trapper Hood",
+    "inventory icon": "File:Hunter Hood inventory icon.png"
+   }
+  },
+  {
+   "title": {
+    "name": "Twin Bow",
+    "inventory icon": "File:Dualstring Bow inventory icon.png"
+   }
+  },
+  {
+   "title": {
+    "name": "Utility Belt",
+    "inventory icon": "File:Utility Belt inventory icon.png"
+   }
+  },
+  {
+   "title": {
+    "name": "Visceral Quiver",
+    "inventory icon": "File:Visceral Quiver inventory icon.png"
+   }
+  },
+  {
+   "title": {
+    "name": "Wyrmscale Coat",
+    "inventory icon": "File:Serpentscale Coat inventory icon.png"
+   }
+  }
+ ]
+}

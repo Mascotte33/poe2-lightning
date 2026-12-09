@@ -147,5 +147,6 @@ Depends on: all
 - [x] Build tracker: rares searchable by picked mods (trade2 stat filters, min 80% of roll)
 - [x] Build tracker: editable from/to range per picked mod (0 = any)
 - [x] Build tracker: trade-site-style stat filter table (tick, mod, min, max; blank = any)
+- [x] Build tracker: item icons for rares/magic/bases from poe2wiki (Cargo inventory_icon)
 - [x] Fix CX↔poe.ninja mapping behind the "suspect" arbitrage pairs (tier icons; remaining suspects are thin CX hours)
 - [x] Arbitrage: CX mid from the window median, not the last hour
