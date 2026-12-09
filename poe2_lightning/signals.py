@@ -14,7 +14,7 @@ from poe2_lightning import analytics, market
 from poe2_lightning.ingest import FRESH, STALE, UNAVAILABLE, read_status, source_freshness
 from poe2_lightning.leagues import league_select
 from poe2_lightning.models import Asset, PriceHistory
-from poe2_lightning.ninja import UNIQUE_TYPES
+from poe2_lightning.scout import UNIQUE_TYPES
 
 # ponytail: fixed thresholds for every pair; per-currency calibration if they misflag
 WIDE_SPREAD_PCT = 10.0  # CX (high-low)/low above this -> WIDE_SPREAD
@@ -87,7 +87,7 @@ def build_watch(session: Session, league_id: int, build: dict, hours: int = 48,
     names = build["uniques"]
     series = market._series_by_asset(session, league_id, None, now - timedelta(hours=hours), names)
     rows = [_demand_row(session, cache, a, obs, league_id, now) for a, obs in series.items()
-            if a.category in UNIQUE_TYPES]
+            if a.category in UNIQUE_TYPES.values()]
     priced = {r["name"] for r in rows}
     rows += [dict(name=n, league_id=league_id, value=None, demand=False, confidence=0.0, flags=["NO_PRICE"])
              for n in names if n not in priced]

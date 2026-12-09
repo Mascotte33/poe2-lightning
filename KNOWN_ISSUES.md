@@ -10,7 +10,9 @@
 - trade2 search: strict IP limits (`5:10:60, 15:60:300, 30:300:1800`, plus hourly); penalties up to 1 hour. App budget ≤50%.
 - All prices are indicative; no source guarantees a fill.
 
-- Market page: the 7-day sparkline and change come from this app's own stored history, so they stay empty for an item until the worker has collected it at least twice. Item icons appear after the worker's first poe.ninja run; categories with no poe.ninja data (e.g. Omens and uniques in Standard) show no icon and an empty table.
+- Market page: the 7-day sparkline and change come from this app's own stored history, so they stay empty for an item until the worker has collected it at least twice. Item icons appear after the worker's first collection run; categories with no data (e.g. Omens in some leagues) show no icon and an empty table.
+- poe2scout (unique prices) is unofficial and undocumented. It returns no items for Standard, Hardcore or any HC league, so uniques there stay empty and `scout_unique` shows as failing for those leagues. Leagues poe2scout knows but poe.ninja does not list (e.g. Fate of the Vaal) are not added.
+- Past leagues are collected once; their prices are a final snapshot, not live.
 
 ## Missing integrations
 - PoE2 public ladder: not available (`/api/ladders` is PoE1 only).
@@ -36,7 +38,7 @@
 - Paper trading replays only poe.ninja rows already in Divine (`reference_currency = divine`, `ponytail:` in paper.py); one asset per run, all-in/all-out trend strategy. Spread 2% and slippage 0.5% are ESTIMATED defaults, not measured. Results with < 5 round trips or < 24 points are `unvalidated`.
 - Portfolio balances are what the user records; nothing reconciles them with the game (D-001).
 - Build import: pastebin raw URL comes from PoB's source and is not verified live; other build sites (poe.ninja, maxroll, …) are rejected — paste the PoB code instead. Builds are parsed, not stored.
-- Demand signals need listing counts, so only poe.ninja unique categories qualify; exchange currency rows carry volume, not listings.
+- Demand signals need listing counts, so only unique categories (poe2scout) qualify; exchange currency rows carry volume, not listings.
 - Arbitrage is indicative: both sides are hourly aggregates, not a live order book. CX↔poe.ninja pairs: 4 hand-checked currencies plus every pair derived from poe.ninja image names that match exactly one CX path basename (ambiguous names are skipped); WIDE_SPREAD (>10%) and LOW_VOLUME (<10) thresholds are fixed for every pair.
 - Retention deletes `price_history`/`currency_rates`/`market_snapshots` rows older than `POE2L_RETENTION_DAYS` (default 90) (plus `opportunity_scores`) daily, then VACUUMs (skipped and retried next day if the DB is busy). Old leagues are kept.
 - Performance was measured on recorded fixtures plus one live smoke run on a scratch DB (FINAL_TEST_REPORT §6), not under sustained live load.

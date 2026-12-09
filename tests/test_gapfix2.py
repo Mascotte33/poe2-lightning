@@ -9,7 +9,8 @@ from poe2_lightning.cx import collect_hour
 from poe2_lightning.ingest import asset_ids
 from poe2_lightning.leagues import sync_leagues
 from poe2_lightning.models import Asset, LeagueStatus
-from poe2_lightning.ninja import collect_exchange, collect_unique
+from poe2_lightning.ninja import collect_exchange
+from poe2_lightning.scout import collect_unique
 
 PL = "Private Test League (PL00000)"
 NOW = datetime.fromtimestamp(HOUR + 7200, UTC)
@@ -32,12 +33,12 @@ def test_ninja_image_sets_cx_name(session):
     assert ex.icon_url.startswith("https://web.poecdn.com/gen/image/") and ex.icon_url.endswith("/CurrencyAddModToRare.png")
 
 
-def test_ninja_unique_sets_icon(session):
-    client = FakeClient({"item": fixture("ninja_unique_jewels.json")})
-    collect_unique(session, client, league(session), "UniqueJewels", NOW)
-    session.execute(update(Asset).values(icon_url=None))  # pre-0005 rows: the repeat payload must still fill icons
-    assert collect_unique(session, client, league(session), "UniqueJewels", NOW) == 0
-    icons = session.scalars(select(Asset.icon_url).where(Asset.category == "UniqueJewels")).all()
+def test_scout_unique_sets_icon(session):
+    client = FakeClient({"Uniques/ByCategory": fixture("scout_uniques_sanctum.json")})
+    collect_unique(session, client, league(session), "sanctum", NOW)
+    session.execute(update(Asset).values(icon_url=None))  # repeat payload must still fill icons
+    assert collect_unique(session, client, league(session), "sanctum", NOW) == 0
+    icons = session.scalars(select(Asset.icon_url).where(Asset.category == "UniqueSanctumRelics")).all()
     assert icons and all(i.startswith("https://web.poecdn.com/") for i in icons)
 
 

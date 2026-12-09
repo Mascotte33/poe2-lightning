@@ -65,8 +65,8 @@ def test_rejects_non_builds(text):
 # --- demand signals and build watch ---
 
 def seed_unique(s, league_id, name, prices, listings):
-    src = get_source(s, "ninja_unique")
-    key = f"ninja:{name.lower().replace(' ', '-')}"
+    src = get_source(s, "scout_unique")
+    key = f"scout:{name}"
     aid = asset_ids(s, {key: (name, "UniqueJewels", None)})[key]
     insert_rows(s, PriceHistory, [dict(league_id=league_id, asset_id=aid, ts=T0 + timedelta(hours=i), value=p,
                                        reference_currency="exalted", volume=None, listing_count=n,
@@ -85,7 +85,7 @@ def test_demand_is_price_up_listings_down_in_one_league(session):
     seed_unique(session, a, "Arakaali's Gift", up, [200 - 5 * i for i in range(24)])   # demand
     seed_unique(session, a, "Flooded", up, [100 + i for i in range(24)])               # supply grows: no
     seed_unique(session, b, "Arakaali's Gift", up[::-1], [200 - 5 * i for i in range(24)])  # other league
-    ok(session, "ninja_unique", a)
+    ok(session, "scout_unique", a)
     rows = signals.demand_signals(session, a, now=NOW)
     assert [(r["name"], r["league_id"]) for r in rows] == [("Arakaali's Gift", a)]
     assert rows[0]["confidence"] == 1.0 and rows[0]["flags"] == []
@@ -98,7 +98,7 @@ def test_demand_is_price_up_listings_down_in_one_league(session):
 def test_build_watch_prices_the_builds_uniques(session):
     a = league(session).id
     seed_unique(session, a, "Arakaali's Gift", [100.0 + i for i in range(24)], [200 - 5 * i for i in range(24)])
-    ok(session, "ninja_unique", a)
+    ok(session, "scout_unique", a)
     rows = signals.build_watch(session, a, builds.import_build(CODE, None), now=NOW)
     gift = next(r for r in rows if r["name"] == "Arakaali's Gift")
     assert gift["value"] == 123.0 and gift["demand"] and gift["league_id"] == a

@@ -17,11 +17,11 @@ from apscheduler.schedulers.blocking import BlockingScheduler
 from sqlalchemy import delete, select
 from sqlalchemy.exc import OperationalError
 
-from poe2_lightning import alerts, cx, db, market, ninja
+from poe2_lightning import alerts, cx, db, market, ninja, scout
 from poe2_lightning.config import settings
 from poe2_lightning.http import Client
 from poe2_lightning.ingest import _utc
-from poe2_lightning.leagues import fetch_leagues
+from poe2_lightning.leagues import fetch_leagues, fetch_past_leagues
 from poe2_lightning.log import setup_logging
 from poe2_lightning.models import (CurrencyRate, Heartbeat, League, LeagueStatus, MarketSnapshot, OpportunityScore,
                                    PriceHistory)
@@ -41,11 +41,15 @@ def job_leagues(s, client, now):
 
 
 def job_ninja(s, client, now):
-    for lg in _active(s):
+    # past leagues' prices are frozen: collect each once, until it has any price rows
+    past = fetch_past_leagues(s, client, now) or []
+    todo = _active(s) + [lg for lg in s.scalars(select(League).where(League.name.in_(past), League.status == LeagueStatus.ENDED))
+                         if s.scalar(select(PriceHistory.id).where(PriceHistory.league_id == lg.id).limit(1)) is None]
+    for lg in todo:
         for t in ninja.EXCHANGE_TYPES:
             ninja.collect_exchange(s, client, lg, t, now)
-        for t in ninja.UNIQUE_TYPES:
-            ninja.collect_unique(s, client, lg, t, now)
+        for c in scout.UNIQUE_TYPES:
+            scout.collect_unique(s, client, lg, c, now)
 
 
 def job_cx(s, client, now):

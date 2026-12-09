@@ -19,7 +19,7 @@ from poe2_lightning.http import Client, SourceError
 from poe2_lightning.ingest import SOURCES, source_freshness
 from poe2_lightning.leagues import default_league, league_select
 from poe2_lightning.log import setup_logging
-from poe2_lightning.models import (Asset, DataSource, League, OpportunityScore, PaperTradingSession, Portfolio,
+from poe2_lightning.models import (Asset, DataSource, League, LeagueStatus, OpportunityScore, PaperTradingSession, Portfolio,
                                    SourceStatus)
 
 PAGE_SIZE = 50
@@ -98,7 +98,8 @@ def market_page(s, lg):
                   cur=ref_icons.get(f'ninja:{r["reference_currency"]}'), spark=r["spark"], change=r["change"],
                   volume=r["volume"], listings=r["listing_count"], wiki=WIKI + quote(r["name"].replace(" ", "_")),
                   status=r["status"]) for r in rows]
-    st.caption(T.MARKET_NOTE.format(len(rows), _label(cat), refs.pop() if len(refs) == 1 else "mixed currencies"))
+    st.caption(T.MARKET_NOTE.format(len(rows), _label(cat), refs.pop() if len(refs) == 1 else "mixed currencies",
+                                    SOURCES[market.CATEGORY_SOURCE[cat]][0]))
     cc = st.column_config
     pick = st.dataframe(
         table, hide_index=True, height=min(40 + 36 * len(table), 760), row_height=36, on_select="rerun",
@@ -380,7 +381,8 @@ def main():
     if not inspect(engine).has_table(League.__tablename__):
         return st.warning(T.NO_LEAGUES)
     with db.make_session(engine)() as s:
-        leagues = {lg.id: lg.name for lg in s.scalars(select(League).order_by(League.id))}
+        leagues = {lg.id: lg.name + (T.ENDED_SUFFIX if lg.status == LeagueStatus.ENDED else "")
+                   for lg in s.scalars(select(League).order_by(League.status, League.id))}
         if not leagues:
             return st.warning(T.NO_LEAGUES)
         dflt = default_league(s)

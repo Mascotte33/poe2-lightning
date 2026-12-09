@@ -13,7 +13,8 @@ from poe2_lightning.http import SourceError
 from poe2_lightning.ingest import FRESH, STALE, UNAVAILABLE, get_source, read_status, source_freshness
 from poe2_lightning.leagues import fetch_leagues
 from poe2_lightning.models import Asset, Base, CurrencyRate, League, MarketSnapshot, PriceHistory, SourceStatus
-from poe2_lightning.ninja import collect_exchange, collect_unique
+from poe2_lightning.ninja import collect_exchange
+from poe2_lightning.scout import collect_unique
 
 FIX = Path(__file__).parent / "fixtures"
 NOW = datetime(2026, 12, 3, 12, 30, tzinfo=UTC)
@@ -104,12 +105,21 @@ def test_ninja_exchange_rows_carry_league_id(session):
     assert ex.ts == NOW.replace(minute=0, tzinfo=None)
 
 
-def test_ninja_unique_rows(session):
-    lg = league(session)
-    assert collect_unique(session, FakeClient({"item": fixture("ninja_unique_jewels.json")}), lg, "UniqueJewels",
-                          NOW) == 2
-    voices = session.scalar(select(PriceHistory).join(Asset).where(Asset.source_key == "ninja:voices-sapphire"))
-    assert voices.value == 759.5 and voices.listing_count == 108 and voices.league_id == lg.id
+def test_scout_unique_rows(session):
+    lg, client = league(session), FakeClient({"Uniques/ByCategory": fixture("scout_uniques_sanctum.json")})
+    assert collect_unique(session, client, lg, "sanctum", NOW) == 3
+    assert client.urls == ["https://api.poe2scout.com/poe2/Leagues/Runes%20of%20Aldur/Uniques/ByCategory"
+                           "?category=sanctum&perPage=250&page=1&referenceCurrency=divine"]
+    flame = session.scalar(select(PriceHistory).join(Asset).where(Asset.source_key == "scout:275"))
+    assert round(flame.value, 2) == 7937.01 and flame.listing_count == 4 and flame.reference_currency == "divine"
+    assert flame.league_id == lg.id and session.get(Asset, flame.asset_id).category == "UniqueSanctumRelics"
+
+
+def test_scout_follows_pages(session):
+    page = fixture("scout_uniques_sanctum.json")
+    two = dict(page, Pages=2)
+    client = FakeClient({"page=1&": two, "page=2&": dict(page, Items=[])})
+    assert collect_unique(session, client, league(session), "sanctum", NOW) == 3 and len(client.urls) == 2
 
 
 def test_duplicate_payload_is_skipped(session):

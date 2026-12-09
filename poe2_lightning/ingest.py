@@ -18,7 +18,8 @@ log = logging.getLogger("poe2_lightning.ingest")
 SOURCES = {
     "trade2_leagues": ("trade2", "https://www.pathofexile.com/api/trade2/data/leagues", 2 * 86400),
     "ninja_exchange": ("poe.ninja", "https://poe.ninja/poe2/api/economy/exchange/current/overview", 2 * 3600),
-    "ninja_unique": ("poe.ninja", "https://poe.ninja/poe2/api/economy/stash/current/item/overview", 2 * 3600),
+    "ninja_leagues": ("poe.ninja", "https://poe.ninja/poe2/api/data/index-state", 2 * 86400),
+    "scout_unique": ("poe2scout", "https://api.poe2scout.com/poe2/Leagues/{league}/Uniques/ByCategory", 2 * 3600),
     "cx_history": ("ggg_cx", "https://web.poecdn.com/api/currency-exchange/poe2/", 3 * 3600),
 }
 

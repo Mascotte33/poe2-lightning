@@ -1,7 +1,7 @@
 # Project Status — poe2-lightning
 
 - **Current phase:** v1.2.0 released (all phases done)
-- **Current task:** Market page redesign done on `develop` (unreleased)
+- **Current task:** Market page redesign + poe2scout uniques + past leagues done on `develop` (unreleased)
 - **Overall progress:** 100%
 - **Last update:** 2026-12-09
 
@@ -29,7 +29,7 @@ None
 - Config (.env), rotating logs, SQLite (WAL) + core models, Alembic migration with pre-migration backup
 - League Registry sync (new/ended, never delete), default-league rule, league-scoped queries with isolation tests
 - Shared HTTP client (UA, per-host limits, trade2 header limits at ≤50%, backoff); trade2 leagues fetch
-- poe.ninja exchange + unique collectors; GGG CX hourly collector + 30-day backfill
+- poe.ninja exchange collector, poe2scout unique collector (prices + icons), past leagues as historical data; GGG CX hourly collector + 30-day backfill
 - Pydantic payload validation, Data Quality Engine (duplicates, freshness), source status monitoring
 - League-scoped market reads: categories by source, paginated price history and latest snapshot, CX currency analysis (ratios, spread, volume)
 - Trend detection, Opportunity Score 0–100 with confidence (lowered by stale/missing/estimated data), ESTIMATED linear forecast

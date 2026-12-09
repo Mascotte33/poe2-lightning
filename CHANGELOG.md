@@ -13,6 +13,15 @@
 - **Tests executed:** `market_board` (series, change, league isolation, 7-day window); icon fill for exchange and unique payloads, including a repeat payload; dashboard and e2e tests on the new widget keys. Recorded fixtures only.
 - **Test results:** 155 passed.
 
+## [Unreleased] — 2026-12-09 — poe2scout uniques and past leagues
+- **Files:** poe2_lightning/scout.py (new), ingest.py, leagues.py, market.py, ninja.py, signals.py, worker.py, dashboard.py, ui_strings.py; tests/test_collectors.py, test_e2e.py, test_gapfix2.py, test_leagues.py, test_analytics.py, test_phase6.py; fixtures scout_uniques_sanctum.json and ninja_index_state.json (new), ninja_unique_jewels.json (removed).
+- **Features:**
+  - Unique prices and icons now come from poe2scout (`api.poe2scout.com`, source `scout_unique`). poe.ninja has no PoE2 unique data. Prices are in divine, with listing count = poe2scout quantity.
+  - Ended leagues listed by poe.ninja (`index-state`) are added to the league picker as "(ended, historical prices)". The worker collects them once, until they have price rows.
+  - The Market caption names the real source of each category (poe.ninja or poe2scout).
+- **Tests executed:** scout rows, paging and icons; past-league sync; e2e route for scout. Recorded fixtures only.
+- **Test results:** 157 passed.
+
 ## [1.2.0] — 2026-12-09 — Known-issue fixes
 - **Files:** poe2_lightning/alerts.py, analytics.py, config.py, cx.py, dashboard.py, leagues.py, market.py, models.py, ninja.py, portfolio.py, signals.py, tuning.py, ui_strings.py, worker.py, migrations/versions/0004_cx_name_and_scores.py (new), tests/test_gapfix2.py (new), tests/test_analytics.py, test_dashboard.py, test_leagues.py, test_phase9.py, docs.
 - **Features:**

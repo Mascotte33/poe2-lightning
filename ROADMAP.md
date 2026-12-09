@@ -127,3 +127,5 @@ Depends on: all
 ## Unreleased — Market page redesign
 - [x] Dark theme, top bar with league picker and page tabs
 - [x] Market page: category sidebar with icons, item table with sparklines and 7d change, row → chart + listings
+- [x] Unique prices + icons from poe2scout (every league it covers)
+- [x] Past leagues from poe.ninja as historical data

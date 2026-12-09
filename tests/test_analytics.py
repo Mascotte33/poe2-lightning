@@ -114,7 +114,7 @@ def test_categories_come_from_real_sources(session):
                      "Currency", NOW)
     cats = {c["category"]: c for c in market.categories(session)}
     assert cats["Currency"] == dict(category="Currency", source="ninja_exchange", assets=3)
-    assert cats["UniqueJewels"]["source"] == "ninja_unique" and cats["cx"]["source"] == "cx_history"
+    assert cats["UniqueJewels"]["source"] == "scout_unique" and cats["cx"]["source"] == "cx_history"
 
 
 def test_currency_analysis_from_recorded_cx_hour(session):

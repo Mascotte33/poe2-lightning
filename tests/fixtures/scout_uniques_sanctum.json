@@ -1,0 +1,40 @@
+{
+ "CurrentPage": 1,
+ "Pages": 1,
+ "Total": 3,
+ "Items": [
+  {
+   "UniqueItemId": 275,
+   "ItemId": 275,
+   "IconUrl": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvUmVsaWNzL1JlbGljVW5pcXVlNHgxIiwidyI6NCwiaCI6MSwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/65cba8a448/RelicUnique4x1.png",
+   "Text": "The Last Flame Incense Relic",
+   "Name": "The Last Flame",
+   "CategoryApiId": "sanctum",
+   "Type": "Incense Relic",
+   "CurrentPrice": 7937.01338713601,
+   "CurrentQuantity": 4
+  },
+  {
+   "UniqueItemId": 274,
+   "ItemId": 274,
+   "IconUrl": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvUmVsaWNzL1JlbGljVW5pcXVlMXg0IiwidyI6MSwiaCI6NCwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/865d5eb4fc/RelicUnique1x4.png",
+   "Text": "The Desperate Alliance Vase Relic",
+   "Name": "The Desperate Alliance",
+   "CategoryApiId": "sanctum",
+   "Type": "Vase Relic",
+   "CurrentPrice": 18.038666788945477,
+   "CurrentQuantity": 370
+  },
+  {
+   "UniqueItemId": 273,
+   "ItemId": 273,
+   "IconUrl": "https://web.poecdn.com/gen/image/WzI1LDE0LHsiZiI6IjJESXRlbXMvUmVsaWNzL1JlbGljVW5pcXVlMngxIiwidyI6MiwiaCI6MSwic2NhbGUiOjEsInJlYWxtIjoicG9lMiJ9XQ/036203ffa6/RelicUnique2x1.png",
+   "Text": "The Changing Seasons Seal Relic",
+   "Name": "The Changing Seasons",
+   "CategoryApiId": "sanctum",
+   "Type": "Seal Relic",
+   "CurrentPrice": 0.0053475935828877,
+   "CurrentQuantity": 463
+  }
+ ]
+}

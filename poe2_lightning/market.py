@@ -14,10 +14,11 @@ from poe2_lightning import analytics
 from poe2_lightning.ingest import FRESH, STALE, get_source, read_status, source_freshness
 from poe2_lightning.leagues import league_select
 from poe2_lightning.models import Asset, CurrencyRate, DataSource, PriceHistory, QualityStatus
-from poe2_lightning.ninja import EXCHANGE_TYPES, UNIQUE_TYPES
+from poe2_lightning.ninja import EXCHANGE_TYPES
+from poe2_lightning.scout import UNIQUE_TYPES
 
 MAX_PAGE = 500
-CATEGORY_SOURCE = {**dict.fromkeys(EXCHANGE_TYPES, "ninja_exchange"), **dict.fromkeys(UNIQUE_TYPES, "ninja_unique"),
+CATEGORY_SOURCE = {**dict.fromkeys(EXCHANGE_TYPES, "ninja_exchange"), **dict.fromkeys(UNIQUE_TYPES.values(), "scout_unique"),
                    "cx": "cx_history"}
 _LOW_QUALITY = {QualityStatus.ESTIMATED, QualityStatus.SIMULATED}
 

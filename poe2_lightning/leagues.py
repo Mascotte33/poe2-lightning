@@ -51,6 +51,41 @@ def sync_leagues(session: Session, payload: dict, now: datetime | None = None) -
     return new, ended
 
 
+class _NinjaLeague(BaseModel):
+    name: str
+    hardcore: bool
+    isPrivate: bool
+
+
+class _NinjaIndex(BaseModel):
+    """Shape of GET poe.ninja/poe2/api/data/index-state (recorded in tests/fixtures/ninja_index_state.json)."""
+
+    oldEconomyLeagues: list[_NinjaLeague]
+
+
+def sync_past_leagues(session: Session, payload: dict, now: datetime | None = None) -> list[str]:
+    """Register poe.ninja's past economy leagues as ended leagues (historical prices). Returns their names. Commits.
+
+    A known league keeps its row and status: trade2 stays the authority on what is active.
+    """
+    now = now or datetime.now(UTC)
+    past = [lg for lg in _NinjaIndex.model_validate(payload).oldEconomyLeagues if not lg.isPrivate]
+    known = set(session.scalars(select(League.name)))
+    session.add_all(League(name=lg.name, realm="poe2", is_hardcore=lg.hardcore, is_permanent=False, is_private=False,
+                           status=LeagueStatus.ENDED, first_seen=now, last_seen=now)
+                    for lg in past if lg.name not in known)
+    session.commit()
+    return [lg.name for lg in past]
+
+
+def fetch_past_leagues(session: Session, client, now: datetime | None = None):
+    """Fetch poe.ninja's league index and sync its past leagues. Failures are recorded, not raised (None)."""
+    from poe2_lightning.ingest import SOURCES, run
+
+    return run(session, "ninja_leagues", None, lambda: client.get_json(SOURCES["ninja_leagues"][1]),
+               lambda src, payload: sync_past_leagues(session, payload, now), now)
+
+
 def default_league(session: Session) -> League | None:
     """POE2L_DEFAULT_LEAGUE if it names an active league, else the newest active, softcore, non-permanent, public
     league (GLOSSARY: Default league). Leagues first seen in the same sync tie; the first GGG lists wins."""

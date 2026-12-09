@@ -1,4 +1,4 @@
-"""poe.ninja collectors: exchange overviews and unique item overviews -> PriceHistory (AGGREGATED)."""
+"""poe.ninja collector: exchange overviews -> PriceHistory (AGGREGATED). Uniques come from scout.py."""
 
 from datetime import UTC, datetime
 from pathlib import PurePosixPath
@@ -14,8 +14,6 @@ from poe2_lightning.models import Asset, League, PriceHistory, QualityStatus
 EXCHANGE_TYPES = ["Currency", "Fragments", "Abyss", "Breach", "Delirium", "Essences", "Expedition", "Idols",
                   "LineageSupportGems", "Omens", "Ritual", "Runes", "SoulCores", "UncutGems"]
 CDN = "https://web.poecdn.com"  # exchange item images are paths on the official CDN
-UNIQUE_TYPES = ["UniqueWeapons", "UniqueArmours", "UniqueAccessories", "UniqueFlasks", "UniqueCharms",
-                "UniqueJewels", "UniqueSanctumRelics", "UniqueTablets", "PrecursorTablets"]
 
 
 class _Core(BaseModel):
@@ -40,18 +38,6 @@ class _Exchange(BaseModel):
     lines: list[_ExLine]
     items: list[_ExItem]
 
-
-class _UniqueLine(BaseModel):
-    detailsId: str
-    name: str
-    primaryValue: float
-    listingCount: int | None = None
-    icon: str | None = None
-
-
-class _Unique(BaseModel):
-    core: _Core
-    lines: list[_UniqueLine]
 
 
 def _collect(session, client, source, league: League, type_, now, model, to_rows):
@@ -100,15 +86,3 @@ def collect_exchange(session, client, league: League, type_: str, now: datetime 
     _fill(session, "icon_url", {k: CDN + v for k, v in images.items()})
     return n
 
-
-def collect_unique(session, client, league: League, type_: str, now: datetime | None = None) -> int | None:
-    """One unique item category for one league. Returns rows inserted, or None if the source failed."""
-    icons = {}
-
-    def to_rows(data):
-        icons.update({f"ninja:{ln.detailsId}": ln.icon for ln in data.lines if ln.icon})
-        assets = {f"ninja:{ln.detailsId}": (ln.name, type_, ln.detailsId) for ln in data.lines}
-        return assets, [(f"ninja:{ln.detailsId}", ln.primaryValue, None, ln.listingCount) for ln in data.lines]
-    n = _collect(session, client, "ninja_unique", league, type_, now, _Unique, to_rows)
-    _fill(session, "icon_url", icons)
-    return n

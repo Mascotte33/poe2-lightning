@@ -26,7 +26,7 @@ def test_worker_then_dashboard_on_migrated_db():
     Session = db.make_session(db.make_engine(settings.db_url))
     client = FakeClient({"trade2/data/leagues": fixture("trade2_leagues.json"),
                          LEAGUE + "type=Currency": fixture("ninja_exchange_currency.json"),
-                         LEAGUE + "type=UniqueJewels": fixture("ninja_unique_jewels.json"),
+                         "Leagues/Runes%20of%20Aldur/Uniques/ByCategory?category=sanctum": fixture("scout_uniques_sanctum.json"),
                          str(HOUR): fixture("cx_hour.json")})
 
     # the scheduler the worker would start, then each job once in first-run order

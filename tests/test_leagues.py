@@ -7,7 +7,7 @@ from sqlalchemy import select
 
 from poe2_lightning import config
 from poe2_lightning.db import make_engine, make_session
-from poe2_lightning.leagues import default_league, league_select, sync_leagues
+from poe2_lightning.leagues import default_league, league_select, sync_leagues, sync_past_leagues
 from poe2_lightning.models import (
     Asset, Base, CurrencyRate, DataSource, League, LeagueStatus, MarketSnapshot, PriceHistory, SourceStatus,
 )
@@ -152,3 +152,19 @@ def test_default_league_pinned_by_setting(session, monkeypatch):
     assert default_league(session).name == "Runes of Aldur"  # pin beats the same-first_seen tie
     monkeypatch.setattr(settings, "default_league", "No Such League")
     assert default_league(session).name == "Forbidden Rites"  # unknown pin falls back to the rule
+
+
+def test_past_ninja_leagues_registered_as_ended(session):
+    sync_leagues(session, without("Runes of Aldur", "HC Runes of Aldur"), T0)
+    session.delete(by_name(session)["Forbidden Rites"])  # trade2 still lists it: stays active, so drop it here
+    session.commit()
+    index = json.loads((Path(__file__).parent / "fixtures" / "ninja_index_state.json").read_text(encoding="utf-8"))
+    names = sync_past_leagues(session, index, T0)
+    assert set(names) == {"Forbidden Rites", "Runes of Aldur", "HC Forbidden Rites", "HC Runes of Aldur"}
+    lgs = by_name(session)
+    assert lgs["Forbidden Rites"].status == LeagueStatus.ENDED and not lgs["Forbidden Rites"].is_hardcore
+    assert lgs["HC Forbidden Rites"].status == LeagueStatus.ACTIVE  # known league keeps its trade2 status
+    assert lgs["HC Runes of Aldur"].is_hardcore and lgs["HC Runes of Aldur"].status == LeagueStatus.ENDED
+    assert lgs["Standard"].status == LeagueStatus.ACTIVE  # trade2 stays the authority on active leagues
+    assert sync_past_leagues(session, index, T0) == names and len(by_name(session)) == len(lgs)  # idempotent
+    assert default_league(session) is None or default_league(session).status == LeagueStatus.ACTIVE
