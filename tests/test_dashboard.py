@@ -106,9 +106,12 @@ def test_build_item_opens_live_search(leagues, monkeypatch):
     box.set_value(rare).run()
     mods = _by_label(at.multiselect, T.BUILD_MODS)
     mods.set_value(mods.options[:1]).run()  # one picked mod -> one stat filter
+    at.number_input(key=f"mod_min_{rare[0]}_{mods.options[0]}").set_value(0).run()  # 0 = any
+    at.number_input(key=f"mod_max_{rare[0]}_{mods.options[0]}").set_value(100).run()
     _by_label(at.button, T.LISTINGS_FIND).click().run()
     (name, unique, k), = seen
-    assert not at.exception and not unique and name == rare[1] and len(k["stats"]) == 1
+    assert not at.exception and not unique and name == rare[1]
+    assert [f["value"] for f in k["stats"]] == [{"max": 100}]
     assert at.link_button[0].proto.url == "https://example.invalid/x/live"
 
 def test_build_find_item(leagues):

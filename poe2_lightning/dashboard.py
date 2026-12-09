@@ -350,7 +350,18 @@ def build_tracker(s, lg):
                 else:
                     texts = [t for _, t in mods if t not in missed]
                     keep = st.multiselect(T.BUILD_MODS, texts, placeholder=T.BUILD_MODS_HINT, key=f"build_mods_{n}")
-                    stats = [f for f, t in zip(filters, texts) if t in keep]
+                    stats = []
+                    for f, t in zip(filters, texts):
+                        if t not in keep:
+                            continue
+                        if "value" in f:  # from/to per mod; 0 means any
+                            lo, hi = st.columns(2)
+                            v = {"min": lo.number_input(f"{t} · from", 0.0, value=f["value"]["min"], key=f"mod_min_{n}_{t}",
+                                                        help=T.BUILD_MOD_FROM),
+                                 "max": hi.number_input(T.BUILD_MOD_TO, 0.0, value=0.0, key=f"mod_max_{n}_{t}")}
+                            v = {k: x for k, x in v.items() if x}
+                            f = {"id": f["id"], **({"value": v} if v else {})}
+                        stats.append(f)
                     if missed:
                         st.caption(T.BUILD_MODS_MISSED.format(", ".join(missed)))
             listings(s, lg, n if rar == "UNIQUE" or not base else base, rar == "UNIQUE",
