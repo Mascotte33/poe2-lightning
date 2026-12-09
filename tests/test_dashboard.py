@@ -110,7 +110,8 @@ def test_build_item_opens_live_search(leagues, monkeypatch):
     monkeypatch.setattr(st, "data_editor", tick_first)
     seen = []
     monkeypatch.setattr(trade, "listings", lambda c, lg, name, unique=True, **k: seen.append((name, unique, k)) or dict(
-        total=0, url="https://example.invalid/x", live="https://example.invalid/x/live", listings=[]))
+        total=1, url="https://example.invalid/x", live="https://example.invalid/x/live",
+        listings=[dict(price=2, currency="divine", seller="s", indexed="", whisper="")]))
     from poe2_lightning.http import Client
     real = Client.get_json
     monkeypatch.setattr(Client, "get_json", lambda self, url, body=None: fixture("trade2_stats.json")
@@ -128,6 +129,17 @@ def test_build_item_opens_live_search(leagues, monkeypatch):
     assert not at.exception and not unique and name == rare[1]
     assert [f["value"] for f in k["stats"]] == [{"max": 100}]
     assert at.link_button[0].proto.url == "https://example.invalid/x/live"
+    row = at.table[0].value.set_index(T.BUILD_BASE).loc[rare[1], T.PRICE]
+    assert row.startswith("2 ") and "ESTIMATED" in row  # cheapest matching listing fills the rare's price
+    assert any(m.value.startswith("**Build ≈") for m in at.markdown)
+
+
+def test_build_total_counts_estimates_and_names_missing():
+    from poe2_lightning.dashboard import _build_total
+    names = [("U", "", "UNIQUE"), ("R", "Bow", "RARE"), ("X", "Ring", "RARE"), ("N", "Belt", "RARE")]
+    prices = {"U": dict(asset_id=1)}
+    est = {"R": dict(price=10, currency="exalted"), "N": None}
+    assert _build_total(names, prices, est, {1: dict(divine=3.0)}, {"exalted": 0.01}) == (3.1, 1, ["X", "N"])
 
 def test_build_find_item(leagues):
     at = app(T.BUILDS)
