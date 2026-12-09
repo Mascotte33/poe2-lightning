@@ -39,13 +39,13 @@ div.st-key-market_cat label[data-testid="stRadioOption"] {padding: .3rem .5rem; 
 div.st-key-market_cat img {height: 1.6em !important; max-height: 1.6em !important; vertical-align: middle;
   margin-right: .45rem}
 .brand {white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
-div.st-key-market_table {border: 1px solid #262b35; border-radius: 8px; padding: 0 .6rem; background: #111318}
-div.st-key-market_table th {text-transform: uppercase; font-size: .72rem; letter-spacing: .06em; color: #8a8f98;
+div[class*="st-key-tbl_"] {border: 1px solid #262b35; border-radius: 8px; padding: 0 .6rem; background: #111318}
+div[class*="st-key-tbl_"] th {text-transform: uppercase; font-size: .72rem; letter-spacing: .06em; color: #8a8f98;
   font-weight: 600}
-div.st-key-market_table td {vertical-align: middle; padding-top: .3rem; padding-bottom: .3rem; white-space: nowrap}
-div.st-key-market_table td p {white-space: nowrap !important}
-div.st-key-market_table td img {display: inline; height: 2em; vertical-align: middle; margin-right: .4rem}
-div.st-key-market_table td a {color: #7aa2f7; font-size: .85rem}
+div[class*="st-key-tbl_"] td {vertical-align: middle; padding-top: .3rem; padding-bottom: .3rem; white-space: nowrap}
+div[class*="st-key-tbl_"] td p {white-space: nowrap !important}
+div[class*="st-key-tbl_"] td img {display: inline; height: 2em; vertical-align: middle; margin-right: .4rem}
+div[class*="st-key-tbl_"] td a {color: #7aa2f7; font-size: .85rem}
 </style>"""
 
 
@@ -103,6 +103,21 @@ def _price(v):
     return f"{v:,.0f}" if v >= 100 else f"{v:.3g}" if v >= 0.01 else f"{v:.7f}".rstrip("0")
 
 
+def _img(url):
+    return f"![]({url}) " if url else ""
+
+
+def _cur_icons(s, refs):
+    """{'ninja:<currency id>': icon url} for showing a price's currency as its orb instead of a word."""
+    return dict(s.execute(select(Asset.source_key, Asset.icon_url)
+                          .where(Asset.source_key.in_([f"ninja:{c}" for c in refs]))).all())
+
+
+def _money(v, ref, icons):
+    cur = icons.get(f"ninja:{ref}")
+    return f"{_price(v)} " + (f"![]({cur})" if cur else ref)
+
+
 def _num(v, fmt):
     return "" if v is None else format(v, fmt)
 
@@ -146,7 +161,7 @@ def market_page(s, lg):
             T.DEMAND_COL: f':orange[\u25b2 {spikes[r["asset_id"]]:+.0f}%]' if r["asset_id"] in spikes else "",
             T.VOLUME: _num(r["volume"], ",.0f"), T.LISTINGS_COL: _num(r["listing_count"], ",.0f"),
             T.STATUS: r["status"], "": f'[Wiki]({WIKI + quote(r["name"].replace(" ", "_"))})'})
-    with st.container(key="market_table"):
+    with st.container(key="tbl_market"):
         st.table(table, hide_index=True, border="horizontal",
                  alt=f"{len(rows)} {_label(cat)} items with price, 7-day trend, forecast, demand and listings")
     names = {r["asset_id"]: r["name"] for r in rows}
@@ -204,12 +219,14 @@ def live_search(s, lg):
     rows = market.scan(s, lg, None if cat == T.ALL else cat, limit=25)
     if not rows:
         return st.info(T.NO_DATA)
-    st.table([{T.ITEM: f'**{r["name"]}**', T.CATEGORY: _label(r["category"]),
-               T.PRICE: f'{_price(r["value"])} {r["reference_currency"]}',
-               T.BUY_AT: f':green[\u2264 {_price(r["value"] * pct / 100)} {r["reference_currency"]}]',
-               T.SCORE: f'{r["score"]:.0f}'} for r in rows],
-             hide_index=True, border="horizontal",
-             alt=f"{len(rows)} suggested items with market price and a buy-below price at {pct}%")
+    cur = _cur_icons(s, {r["reference_currency"] for r in rows})
+    with st.container(key="tbl_live"):
+        st.table([{T.ITEM: _img(r["icon"]) + f'**{r["name"]}**', T.CATEGORY: _label(r["category"]),
+                   T.PRICE: _money(r["value"], r["reference_currency"], cur),
+                   T.BUY_AT: ":green[\u2264] " + _money(r["value"] * pct / 100, r["reference_currency"], cur),
+                   T.SCORE: f'{r["score"]:.0f}'} for r in rows],
+                 hide_index=True, border="horizontal",
+                 alt=f"{len(rows)} suggested items with market price and a buy-below price at {pct}%")
     names = {r["asset_id"]: r["name"] for r in rows}
     pick = st.selectbox(T.LIVE_PICK, list(names), format_func=names.get, index=None, placeholder=T.LIVE_PICK_HINT,
                         key="live_item")
@@ -232,33 +249,97 @@ def _verdict(r):
 
 def arbitrage(s, lg):
     st.caption(T.ARB_NOTE)
-    rows = sorted(signals.arbitrage(s, lg), key=lambda r: -abs(r["edge_pct"]))
-    if rows:
-        st.table([{T.ARB_PAIR: f'**{r["base"]} \u2192 {r["quote"]}**',
-                   T.ARB_CX: f'1 = {_price(r["cx_mid"])} {r["quote"]}',
-                   T.ARB_NINJA: f'1 = {_price(r["ninja_implied"])} {r["quote"]}',
-                   T.ARB_GAP: f':{"green" if r["edge_pct"] > 0 else "red"}[{r["edge_pct"]:+.1f}%]',
-                   T.ARB_SPREAD: _num(r["spread_pct"], ".1f") + "%" if r["spread_pct"] is not None else "",
-                   T.VOLUME: _num(r["cx_volume"], ",.0f"), T.ARB_VERDICT: _verdict(r)} for r in rows],
-                 hide_index=True, border="horizontal",
-                 alt=f"{len(rows)} currency pairs: CX rate vs poe.ninja rate, gap, spread and verdict")
-    else:
+    rows = signals.arbitrage(s, lg)
+    if not rows:
         st.info(T.NO_DATA)
+    keys = {f'ninja:{r[c]}' for r in rows for c in ("ninja_base", "ninja_quote")}
+    art = {k: (n, i) for k, n, i in s.execute(select(Asset.source_key, Asset.name, Asset.icon_url)
+                                               .where(Asset.source_key.in_(keys)))}
+
+    def side(r, c):  # poe.ninja name + orb icon; raw CX id only when the pair has no poe.ninja match
+        return art.get(f'ninja:{r["ninja_" + c]}', (r[c], None))
+
+    good, suspect = [], []
+    for r in sorted(rows, key=lambda r: -abs(r["edge_pct"])):
+        (bn, bi), (qn, qi) = side(r, "base"), side(r, "quote")
+        v = _verdict({**r, "base": bn})
+        q = _img(qi) or qn + " "
+        row = {T.ARB_VERDICT: v, T.ARB_PAIR: f"{_img(bi)}**{bn}** \u2192 {_img(qi)}{qn}",
+               T.ARB_CX: f'1 = {_price(r["cx_mid"])} {q}', T.ARB_NINJA: f'1 = {_price(r["ninja_implied"])} {q}',
+               T.ARB_GAP: f':{"green" if r["edge_pct"] > 0 else "red"}[{r["edge_pct"]:+.1f}%]'
+                          + (f' vs {r["spread_pct"]:.1f}% spread' if r["spread_pct"] else ""),
+               T.VOLUME: _num(r["cx_volume"], ",.0f")}
+        (suspect if "Suspect" in v else good).append(row)
+    good.sort(key=lambda row: not row[T.ARB_VERDICT].startswith(":green"))  # tradeable first, stable by gap
+    if good:
+        with st.container(key="tbl_arb"):
+            st.table(good, hide_index=True, border="horizontal",
+                     alt=f"{len(good)} currency pairs: verdict, CX rate vs poe.ninja rate, gap and spread")
+    if suspect:
+        with st.expander(T.ARB_SUSPECT.format(len(suspect))), st.container(key="tbl_arb_suspect"):
+            st.table(suspect, hide_index=True, border="horizontal",
+                     alt=f"{len(suspect)} pairs with thin or mismatched data")
     with st.expander(T.CX):
         st.caption(T.STATUS_NOTE)
         _table(market.currency_analysis(s, lg, st.number_input(T.HOURS, 1, 720, 24), **_paging("cx_page")))
+
+
+RARITY = {"UNIQUE": "orange", "RARE": "yellow", "MAGIC": "blue"}
+
+
+def _all_prices(s, lg):
+    """Latest price of every priced item (not raw CX pairs) in one league, by name."""
+    out, off = {}, 0
+    while page := market.market_snapshot(s, lg, limit=market.MAX_PAGE, offset=off):
+        out.update({r["name"]: r for r in page if r["category"] != "cx"})
+        off += market.MAX_PAGE
+    return out
+
+
+def _item_rows(names, prices, art, cur):
+    rows = []
+    for n, base, rar in names:
+        p, icon = prices.get(n), art.get(n) or art.get(base)
+        c = RARITY.get(rar or "")
+        rows.append({T.ITEM: _img(icon) + (f":{c}[**{n}**]" if c else f"**{n}**"), T.BUILD_BASE: base or "",
+                     T.PRICE: _money(p["value"], p["reference_currency"], cur) if p else ":gray[no price]",
+                     "": f'[Wiki]({WIKI + quote(n.replace(" ", "_"))})'})
+    return rows
 
 
 def build_tracker(s, lg):
     text = st.text_area(T.BUILD_INPUT)
     if st.button(T.BUILD_IMPORT) and text.strip():
         try:
-            b = builds.import_build(text.strip(), Client())
+            st.session_state.build = builds.import_build(text.strip(), Client())
         except Exception as e:  # untrusted paste/link: any decode or fetch failure is a user-facing message
             return st.error(T.BUILD_ERROR.format(e))
-        st.json({k: v for k, v in b.items() if k != "items"})
-        st.subheader(T.BUILD_UNIQUES)
-        _table(signals.build_watch(s, lg, b))
+    prices = _all_prices(s, lg)
+    cur = _cur_icons(s, {p["reference_currency"] for p in prices.values()})
+    if b := st.session_state.get("build"):
+        st.subheader(" \u00b7 ".join(x for x in (b["ascendancy"] or b["class_name"],
+                                                 b["level"] and f'Level {b["level"]}') if x))
+        items = list(dict.fromkeys((i["name"], i["base"], i["rarity"]) for i in b["items"] if i["name"]))
+        gems = sorted({g for sk in b["skills"] for g in sk})
+        art = dict(s.execute(select(Asset.name, Asset.icon_url).where(
+            Asset.name.in_({x for n, base, _ in items for x in (n, base) if x} | set(gems)),
+            Asset.icon_url.is_not(None))).all())
+        st.caption(T.BUILD_NOTE.format(len(items), sum(i[0] in prices for i in items)))
+        with st.container(key="tbl_build"):
+            st.table(_item_rows(items, prices, art, cur), hide_index=True, border="horizontal",
+                     alt=f"{len(items)} items in this build with icon, base and price")
+        if gems:
+            st.markdown(f"**{T.BUILD_GEMS}** " + " \u00b7 ".join(_img(art.get(g)) + g for g in gems))
+    q = st.text_input(T.FIND_ITEM, placeholder=T.FIND_ITEM_HINT).strip().lower()
+    if q:
+        hits = [r for n, r in sorted(prices.items()) if q in n.lower()][:30]
+        if not hits:
+            return st.info(T.NO_DATA)
+        with st.container(key="tbl_find"):
+            st.table([{T.ITEM: _img(r["icon"]) + f'**{r["name"]}**', T.CATEGORY: _label(r["category"]),
+                       T.PRICE: _money(r["value"], r["reference_currency"], cur),
+                       "": f'[Wiki]({WIKI + quote(r["name"].replace(" ", "_"))})'} for r in hits],
+                     hide_index=True, border="horizontal", alt=f"{len(hits)} items matching the search")
 
 
 def alerts_page(s, lg):

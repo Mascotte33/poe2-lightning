@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased] — 2026-12-09 — Icons in Live search, Arbitrage and Build tracker
+- **Files:** poe2_lightning/dashboard.py, market.py, ui_strings.py; tests/test_dashboard.py.
+- **Changes:**
+  - Live search: item icons, and prices show the currency icon instead of its id.
+  - Arbitrage: pairs show icon + poe.ninja name ("Omen of Bartering → Chaos Orb") instead of raw CX ids, rates show currency icons, tradeable rows sort first by gap size, and suspect pairs are moved to a folded "N pairs hidden" section.
+  - Build tracker (poe.ninja style): the imported build stays on screen. It shows class/ascendancy and level, an item table (icon, name coloured by rarity, base, price or "no price", wiki link) and a skills line with gem icons. A new "Find an item" box searches every priced item in the league, like PoB's item search.
+- **Tests executed:** full suite; new test for the build tracker item search. Real-DB render of Live search, Arbitrage and Build tracker: no exceptions.
+- **Test results:** 147 passed.
+
 ## [Unreleased] — 2026-12-09 — Live search, forecast/demand columns, readable arbitrage
 - **Files:** poe2_lightning/dashboard.py, market.py, trade.py, ui_strings.py; tests/test_dashboard.py, test_trade.py.
 - **Changes:**

@@ -44,7 +44,7 @@ def _sources(session):
 
 
 def _price_row(p, a, src, now):
-    return dict(asset_id=a.id, name=a.name, category=a.category, ts=p.ts, value=p.value,
+    return dict(asset_id=a.id, icon=a.icon_url, name=a.name, category=a.category, ts=p.ts, value=p.value,
                 reference_currency=p.reference_currency, volume=p.volume, listing_count=p.listing_count,
                 source=src.name, status=read_status(p.quality_status, p.ts, src, now))
 
@@ -166,7 +166,7 @@ def scan(session: Session, league_id: int, category: str | None = None, hours: i
         s = analytics.opportunity_score([(p.ts, p.value) for p, _ in obs], last.volume, freshness,
                                         estimated_input=any(p.quality_status in _LOW_QUALITY for p, _ in obs),
                                         listings=last.listing_count)
-        out.append(dict(asset_id=a.id, name=a.name, category=a.category, value=last.value,
+        out.append(dict(asset_id=a.id, icon=a.icon_url, name=a.name, category=a.category, value=last.value,
                         reference_currency=last.reference_currency, ts=last.ts, **s))
     out.sort(key=lambda d: (-d["score"], -d["confidence"], d["name"], d["asset_id"]))
     return out[offset:offset + limit]

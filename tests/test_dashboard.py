@@ -86,6 +86,12 @@ def test_build_import_from_pasted_code(leagues):
     assert not at.exception and not at.error and at.table  # uniques listed, NO_PRICE for unpriced ones
 
 
+def test_build_find_item(leagues):
+    at = app(T.BUILDS)
+    _by_label(at.text_input, T.FIND_ITEM).set_value("CHAO").run()
+    assert not at.exception and "chaos" in at.table[-1].value.iloc[0, 0]
+
+
 def test_backup_button(leagues):
     at = app(T.SETTINGS)
     at.button[0].click().run()

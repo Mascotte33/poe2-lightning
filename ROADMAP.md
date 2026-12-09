@@ -141,4 +141,5 @@ Depends on: all
 - [x] Forecast and Demand columns in Market; Forecast, Demand and Portfolio pages removed
 - [x] Arbitrage table with plain verdicts; suspect pairs flagged
 - [ ] Verify the live-search URL and price-filter shape against the real trade site
+- [x] Icons in Live search and Arbitrage; Build tracker item table + item search
 - [ ] Fix CX↔poe.ninja mapping behind the "suspect" arbitrage pairs
