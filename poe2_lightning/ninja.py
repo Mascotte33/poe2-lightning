@@ -13,6 +13,7 @@ from poe2_lightning.models import Asset, League, PriceHistory, QualityStatus
 
 EXCHANGE_TYPES = ["Currency", "Fragments", "Abyss", "Breach", "Delirium", "Essences", "Expedition", "Idols",
                   "LineageSupportGems", "Omens", "Ritual", "Runes", "SoulCores", "UncutGems"]
+CDN = "https://web.poecdn.com"  # exchange item images are paths on the official CDN
 UNIQUE_TYPES = ["UniqueWeapons", "UniqueArmours", "UniqueAccessories", "UniqueFlasks", "UniqueCharms",
                 "UniqueJewels", "UniqueSanctumRelics", "UniqueTablets", "PrecursorTablets"]
 
@@ -45,6 +46,7 @@ class _UniqueLine(BaseModel):
     name: str
     primaryValue: float
     listingCount: int | None = None
+    icon: str | None = None
 
 
 class _Unique(BaseModel):
@@ -62,9 +64,9 @@ def _collect(session, client, source, league: League, type_, now, model, to_rows
         if isinstance(payload, dict) and payload.get("lines") == []:
             raise SourceError(f"{source} {type_}: no data for league {league.name!r}")
         data = model.model_validate(payload)
+        assets, values = to_rows(data)  # before the duplicate check: icons/cx names still fill from a repeat payload
         if not new_snapshot(session, src, league.id, ts, payload, len(data.lines), {"type": type_}):
             return 0
-        assets, values = to_rows(data)
         ids = asset_ids(session, assets)
         return insert_rows(session, PriceHistory, [
             dict(league_id=league.id, asset_id=ids[key], ts=ts, value=value, reference_currency=data.core.primary,
@@ -74,27 +76,39 @@ def _collect(session, client, source, league: League, type_, now, model, to_rows
     return run(session, source, league.id, lambda: client.get_json(url), ingest, now)
 
 
+def _fill(session, field, values):
+    """Set an Asset field from the payload by source_key (unchanged values issue no UPDATE)."""
+    if values:
+        for a in session.scalars(select(Asset).where(Asset.source_key.in_(values))):
+            setattr(a, field, values[a.source_key])
+        session.commit()
+
+
 def collect_exchange(session, client, league: League, type_: str, now: datetime | None = None) -> int | None:
     """One exchange category for one league. Returns rows inserted, or None if the source failed."""
-    twins = {}
+    images = {}
 
     def to_rows(data):
         items = {i.id: i for i in data.items}
-        twins.update({f"ninja:{i.id}": PurePosixPath(i.image).stem for i in data.items if i.image})
+        images.update({f"ninja:{i.id}": i.image for i in data.items if i.image})
         assets = {f"ninja:{ln.id}": (items[ln.id].name if ln.id in items else ln.id, type_,
                                      items[ln.id].detailsId if ln.id in items else None) for ln in data.lines}
         return assets, [(f"ninja:{ln.id}", ln.primaryValue, ln.volumePrimaryValue, None) for ln in data.lines]
     n = _collect(session, client, "ninja_exchange", league, type_, now, _Exchange, to_rows)
-    if twins:  # the image file name is the CX path basename: signals.cx_to_ninja pairs the two on it
-        for a in session.scalars(select(Asset).where(Asset.source_key.in_(twins), Asset.cx_name.is_(None))):
-            a.cx_name = twins[a.source_key]
-        session.commit()
+    # the image file name is the CX path basename: signals.cx_to_ninja pairs the two on it
+    _fill(session, "cx_name", {k: PurePosixPath(v).stem for k, v in images.items()})
+    _fill(session, "icon_url", {k: CDN + v for k, v in images.items()})
     return n
 
 
 def collect_unique(session, client, league: League, type_: str, now: datetime | None = None) -> int | None:
     """One unique item category for one league. Returns rows inserted, or None if the source failed."""
+    icons = {}
+
     def to_rows(data):
+        icons.update({f"ninja:{ln.detailsId}": ln.icon for ln in data.lines if ln.icon})
         assets = {f"ninja:{ln.detailsId}": (ln.name, type_, ln.detailsId) for ln in data.lines}
         return assets, [(f"ninja:{ln.detailsId}", ln.primaryValue, None, ln.listingCount) for ln in data.lines]
-    return _collect(session, client, "ninja_unique", league, type_, now, _Unique, to_rows)
+    n = _collect(session, client, "ninja_unique", league, type_, now, _Unique, to_rows)
+    _fill(session, "icon_url", icons)
+    return n

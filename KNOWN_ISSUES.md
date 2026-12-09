@@ -10,6 +10,8 @@
 - trade2 search: strict IP limits (`5:10:60, 15:60:300, 30:300:1800`, plus hourly); penalties up to 1 hour. App budget ≤50%.
 - All prices are indicative; no source guarantees a fill.
 
+- Market page: the 7-day sparkline and change come from this app's own stored history, so they stay empty for an item until the worker has collected it at least twice. Item icons appear after the worker's first poe.ninja run; categories with no poe.ninja data (e.g. Omens and uniques in Standard) show no icon and an empty table.
+
 ## Missing integrations
 - PoE2 public ladder: not available (`/api/ladders` is PoE1 only).
 - poe.ninja builds data: closed to third parties.

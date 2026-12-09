@@ -1,5 +1,18 @@
 # Changelog
 
+## [Unreleased] — 2026-12-09 — Market page redesign
+- **Files:** poe2_lightning/dashboard.py, market.py, models.py, ninja.py, ui_strings.py, .streamlit/config.toml, migrations/versions/0005_asset_icon_url.py (new), tests/test_analytics.py, test_dashboard.py, test_e2e.py, test_gapfix2.py.
+- **Features:**
+  - New dark theme and top bar: brand, league picker and page tabs.
+  - New Market page (the default page):
+    - category list in the sidebar, with item icons
+    - dense item table: icon, name, price with a currency icon, 7-day sparkline, coloured 7d change, volume, listings, Wiki link and status
+    - selecting a row shows its price chart and live trade listings
+  - Item icons come from poe.ninja (`assets.icon_url`, migration 0005).
+- **Bugs fixed:** icons and CX names now fill from a poe.ninja payload that was already ingested. Before this, the duplicate check returned first, so an existing DB never got icons.
+- **Tests executed:** `market_board` (series, change, league isolation, 7-day window); icon fill for exchange and unique payloads, including a repeat payload; dashboard and e2e tests on the new widget keys. Recorded fixtures only.
+- **Test results:** 155 passed.
+
 ## [1.2.0] — 2026-12-09 — Known-issue fixes
 - **Files:** poe2_lightning/alerts.py, analytics.py, config.py, cx.py, dashboard.py, leagues.py, market.py, models.py, ninja.py, portfolio.py, signals.py, tuning.py, ui_strings.py, worker.py, migrations/versions/0004_cx_name_and_scores.py (new), tests/test_gapfix2.py (new), tests/test_analytics.py, test_dashboard.py, test_leagues.py, test_phase9.py, docs.
 - **Features:**

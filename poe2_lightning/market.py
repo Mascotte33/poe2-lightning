@@ -125,6 +125,20 @@ def _series_by_asset(session, league_id, category, since, names=None):
     return by_asset
 
 
+def market_board(session: Session, league_id: int, category: str, days: int = 7,
+                 now: datetime | None = None) -> list[dict]:
+    """Every asset priced in one category in the last `days`: latest price, its series and % change, priciest first."""
+    now, out = now or datetime.now(UTC), []
+    for a, obs in _series_by_asset(session, league_id, category, now - timedelta(days=days)).items():
+        (last, src), first = obs[-1], obs[0][0].value
+        out.append(dict(asset_id=a.id, icon=a.icon_url, name=a.name, value=last.value,
+                        reference_currency=last.reference_currency, volume=last.volume,
+                        listing_count=last.listing_count, spark=[p.value for p, _ in obs],
+                        change=(last.value - first) / first * 100 if len(obs) > 1 and first else None,
+                        status=read_status(last.quality_status, last.ts, src, now)))
+    return sorted(out, key=lambda r: -r["value"])
+
+
 def _freshness(session, cache, obs, league_id, now):
     """Worse of the source's last success (per league) and the newest point's own age."""
     last, src = obs[-1]

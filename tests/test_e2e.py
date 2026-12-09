@@ -56,6 +56,6 @@ def test_worker_then_dashboard_on_migrated_db():
 
     for page in PAGES:
         at = AppTest.from_file(APP, default_timeout=60).run()
-        at.sidebar.radio[0].set_value(page).run()
+        at.radio(key="nav").set_value(page).run()
         assert not at.exception, (page, [e.message for e in at.exception])
-        assert at.sidebar.selectbox[0].value == dflt
+        assert at.selectbox(key="league").value == dflt

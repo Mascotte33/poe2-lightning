@@ -3,11 +3,13 @@
 Read-mostly view over the existing read functions. Every league-dependent page reads with the sidebar league's id.
 No trade execution or automation (D-001).
 """
+import re
 from pathlib import Path
+from urllib.parse import quote
 
 import plotly.express as px
 import streamlit as st
-from sqlalchemy import inspect, select
+from sqlalchemy import func, inspect, select
 
 from poe2_lightning import alerts, builds, db, market, paper, portfolio, signals, trade, tuning, worker
 from poe2_lightning import ui_strings as T
@@ -22,6 +24,26 @@ from poe2_lightning.models import (Asset, DataSource, League, OpportunityScore, 
 
 PAGE_SIZE = 50
 GLOBAL_SOURCES = {"trade2_leagues", "cx_history"}  # collected once for all leagues (league_id NULL)
+WIKI = "https://www.poe2wiki.net/wiki/"
+CSS = """<style>
+.block-container {padding-top: 1.2rem; max-width: 1500px}
+header[data-testid="stHeader"] {display: none}
+h1 {font-size: 1.5rem !important; padding: .4rem 0 !important}
+.brand {font-size: 1.35rem; font-weight: 700; letter-spacing: .02em; color: #f2c14e; padding-top: .35rem}
+.brand span {color: #8a8f98; font-weight: 400; font-size: .85rem; margin-left: .6rem}
+div.st-key-nav div[role="radiogroup"] {gap: .15rem; flex-wrap: wrap; border-bottom: 1px solid #2a2e36;
+  padding-bottom: .4rem}
+div.st-key-nav label[data-testid="stRadioOption"] {padding: .25rem .7rem; border-radius: 6px; margin: 0}
+div.st-key-nav label[data-selected="true"], div.st-key-market_cat label[data-selected="true"] {background: #23262e}
+div.st-key-nav label[data-selected="true"] p, div.st-key-market_cat label[data-selected="true"] p {color: #f2c14e}
+div.st-key-nav label[data-testid="stRadioOption"] > div > div:first-child,
+div.st-key-market_cat label[data-testid="stRadioOption"] > div > div:first-child {display: none}
+div.st-key-market_cat label[data-testid="stRadioOption"] {padding: .3rem .5rem; border-radius: 6px; width: 100%;
+  margin: 0}
+div.st-key-market_cat img {height: 1.6em !important; max-height: 1.6em !important; vertical-align: middle;
+  margin-right: .45rem}
+.brand {white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+</style>"""
 
 
 @st.cache_resource
@@ -52,6 +74,50 @@ def _asset(s, lg, key):
     names = {r["asset_id"]: f'{r["name"]} ({r["category"]})'
              for r in market.market_snapshot(s, lg, limit=market.MAX_PAGE)}
     return st.selectbox(T.ASSET, list(names), format_func=names.get, key=key) if names else None
+
+
+def _label(category):
+    """LineageSupportGems -> Lineage Support Gems."""
+    return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", category)
+
+
+def market_page(s, lg):
+    cats = [c for c in market.CATEGORY_SOURCE if c != "cx"]  # CX pairs have their own page and no item art
+    icons = dict(s.execute(select(Asset.category, func.min(Asset.icon_url)).where(Asset.icon_url.is_not(None))
+                           .group_by(Asset.category)).all())
+    cat = st.sidebar.radio(T.CATEGORY, cats, key="market_cat", format_func=lambda c: (
+        f"![]({icons[c]}) {_label(c)}" if c in icons else _label(c)))
+    q = st.text_input(T.SEARCH, placeholder=T.SEARCH_HINT, label_visibility="collapsed").strip().lower()
+    rows = [r for r in market.market_board(s, lg, cat) if q in r["name"].lower()]
+    if not rows:
+        return st.info(T.NO_DATA)
+    refs = {r["reference_currency"] for r in rows}
+    ref_icons = dict(s.execute(select(Asset.source_key, Asset.icon_url)
+                               .where(Asset.source_key.in_([f"ninja:{c}" for c in refs]))).all())
+    table = [dict(icon=r["icon"], name=r["name"], price=r["value"],
+                  cur=ref_icons.get(f'ninja:{r["reference_currency"]}'), spark=r["spark"], change=r["change"],
+                  volume=r["volume"], listings=r["listing_count"], wiki=WIKI + quote(r["name"].replace(" ", "_")),
+                  status=r["status"]) for r in rows]
+    st.caption(T.MARKET_NOTE.format(len(rows), _label(cat), refs.pop() if len(refs) == 1 else "mixed currencies"))
+    cc = st.column_config
+    pick = st.dataframe(
+        table, hide_index=True, height=min(40 + 36 * len(table), 760), row_height=36, on_select="rerun",
+        selection_mode="single-row", key="market_table",
+        column_config=dict(
+            icon=cc.ImageColumn("", width=40), name=cc.TextColumn(T.ITEM, width="large"),
+            price=cc.NumberColumn(T.PRICE, format="%.4g"), cur=cc.ImageColumn("", width=30),
+            spark=cc.LineChartColumn(T.LAST_7D, width="medium"),
+            change=cc.NumberColumn(T.CHANGE_7D, format="%+.1f%%"),
+            volume=cc.NumberColumn(T.VOLUME, format="%.0f"), listings=cc.NumberColumn(T.LISTINGS_COL, format="%d"),
+            wiki=cc.LinkColumn("", display_text="Wiki", width=50), status=cc.TextColumn(T.STATUS, width="small")))
+    if pick.selection.rows:
+        r = rows[pick.selection.rows[0]]
+        st.subheader(r["name"])
+        hist = market.price_history(s, lg, r["asset_id"], limit=market.MAX_PAGE)
+        st.plotly_chart(px.line(x=[h["ts"] for h in hist], y=[h["value"] for h in hist],
+                                labels=dict(x="time", y=r["reference_currency"]), template="plotly_dark",
+                                color_discrete_sequence=["#f2c14e"]))
+        listings(s, lg, r["asset_id"])
 
 
 def overview(s, lg):
@@ -299,14 +365,15 @@ def settings_page(s, lg):
                  hide_index=True)
 
 
-PAGES = {T.OVERVIEW: overview, T.SNAPSHOT: snapshot, T.HISTORY: history, T.CX: exchange, T.SCANNER: scanner,
+PAGES = {T.MARKET: market_page, T.OVERVIEW: overview, T.SNAPSHOT: snapshot, T.HISTORY: history, T.CX: exchange, T.SCANNER: scanner,
          T.FORECAST: forecast, T.DEMAND: demand, T.ARBITRAGE: arbitrage, T.BUILDS: build_tracker,
          T.PORTFOLIO: portfolios, T.PAPER: paper_trading, T.COMPARE: compare, T.ALERTS: alerts_page, T.HEALTH: health,
          T.SETTINGS: settings_page}
 
 
 def main():
-    st.set_page_config(page_title=T.TITLE, layout="wide")
+    st.set_page_config(page_title=T.TITLE, page_icon="\u26a1", layout="wide")
+    st.markdown(CSS, unsafe_allow_html=True)
     setup_logging("dashboard")  # its own process, so its own logs/dashboard.log
     tuning.load()
     engine = _engine(settings.db_url)
@@ -318,8 +385,11 @@ def main():
             return st.warning(T.NO_LEAGUES)
         dflt = default_league(s)
         ids = list(leagues)
-        lg = st.sidebar.selectbox(T.LEAGUE, ids, index=ids.index(dflt.id) if dflt else 0, format_func=leagues.get)
-        page = st.sidebar.radio(T.PAGE_SELECT, list(PAGES))
+        brand, pick = st.columns([3, 1], vertical_alignment="center")
+        brand.markdown(f'<div class="brand">\u26a1 {T.TITLE}<span>{T.TAGLINE}</span></div>', unsafe_allow_html=True)
+        lg = pick.selectbox(T.LEAGUE, ids, index=ids.index(dflt.id) if dflt else 0, format_func=leagues.get,
+                            key="league", label_visibility="collapsed")
+        page = st.radio(T.PAGE_SELECT, list(PAGES), horizontal=True, key="nav", label_visibility="collapsed")
         st.title(f"{page} · {leagues[lg]}")
         PAGES[page](s, lg)
 

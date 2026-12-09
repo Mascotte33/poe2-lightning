@@ -98,6 +98,17 @@ def test_market_snapshot_latest_per_asset(session):
     assert market.market_snapshot(session, a, category="UniqueJewels") == []
 
 
+def test_market_board_series_change_and_league(session):
+    a, b = league(session).id, league(session, "Standard").id
+    seed(session, a, "exalted", [2.0, 3.0])
+    seed(session, a, "chaos", [7.0])
+    seed(session, b, "exalted", [500.0])  # another league
+    board = market.market_board(session, a, "Currency", now=T0 + timedelta(hours=1))
+    assert [(r["name"], r["value"], r["spark"], r["change"]) for r in board] == [
+        ("chaos", 7.0, [7.0], None), ("exalted", 3.0, [2.0, 3.0], 50.0)]  # priciest first, one point -> no change
+    assert market.market_board(session, a, "Currency", now=T0 + timedelta(days=9)) == []  # outside the window
+
+
 def test_categories_come_from_real_sources(session):
     collect_exchange(session, FakeClient({"exchange": fixture("ninja_exchange_currency.json")}), league(session),
                      "Currency", NOW)

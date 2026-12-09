@@ -1,7 +1,7 @@
 # Project Status — poe2-lightning
 
 - **Current phase:** v1.2.0 released (all phases done)
-- **Current task:** none in progress
+- **Current task:** Market page redesign done on `develop` (unreleased)
 - **Overall progress:** 100%
 - **Last update:** 2026-12-09
 
@@ -57,4 +57,4 @@ None
 - None
 
 ## Exact next action
-Merge v1.2.0 from `develop` into `main` and tag `v1.2.0` once the user approves the release.
+Merge v1.2.0 from `develop` into `main` and tag `v1.2.0` once the user approves the release. The Market page redesign is on `develop` after v1.2.0. Release it with v1.2.0 or as v1.3.0, whichever the user chooses.

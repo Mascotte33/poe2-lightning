@@ -1,5 +1,8 @@
 [theme]
 base = "dark"
+primaryColor = "#f2c14e"
+backgroundColor = "#0e0f13"
+secondaryBackgroundColor = "#16181d"
 
 [runner]
 magicEnabled = false

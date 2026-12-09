@@ -38,9 +38,9 @@ def leagues():
 def app(page=None, league=None):
     at = AppTest.from_file(APP, default_timeout=60).run()
     if league is not None:
-        at.sidebar.selectbox[0].set_value(league).run()
+        at.selectbox(key="league").set_value(league).run()
     if page is not None:
-        at.sidebar.radio[0].set_value(page).run()
+        at.radio(key="nav").set_value(page).run()
     assert not at.exception, [e.message for e in at.exception]
     return at
 
@@ -57,7 +57,7 @@ def test_no_leagues_shows_hint():
 
 
 def test_default_league_preselected(leagues):
-    assert app().sidebar.selectbox[0].value == leagues[0]
+    assert app().selectbox(key="league").value == leagues[0]
 
 
 def test_selected_league_filters_snapshot(leagues):
@@ -137,7 +137,7 @@ def test_restore_from_health_page(leagues):
     at.checkbox[0].check().run()
     _by_label(at.button, T.RESTORE_BUTTON).click().run()
     assert not at.exception and at.success[0].value.startswith("Restored ")
-    assert at.sidebar.selectbox[0].value == leagues[0]  # restored DB still serves the leagues
+    assert at.selectbox(key="league").value == leagues[0]  # restored DB still serves the leagues
 
 
 def test_history_live_listings_show_whispers(leagues, monkeypatch):

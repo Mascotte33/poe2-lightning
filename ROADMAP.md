@@ -123,3 +123,7 @@ Depends on: all
 - [x] Hourly stored Opportunity Scores + Score history chart
 - [x] Unique liquidity from listings; CX-derived pairs; watchlist CX fallback
 - [x] Dashboard logging
+
+## Unreleased — Market page redesign
+- [x] Dark theme, top bar with league picker and page tabs
+- [x] Market page: category sidebar with icons, item table with sparklines and 7d change, row → chart + listings

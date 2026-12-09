@@ -74,6 +74,7 @@ class Asset(Base):
     category: Mapped[str] = mapped_column(String(64), index=True)
     details_id: Mapped[str | None] = mapped_column(String(200))
     cx_name: Mapped[str | None] = mapped_column(String(200))  # poe.ninja line: its image file name = CX path basename
+    icon_url: Mapped[str | None] = mapped_column(String(500))  # poe.ninja item art on the official CDN
 
 
 class PriceHistory(Base):
