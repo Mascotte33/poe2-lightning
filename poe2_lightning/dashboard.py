@@ -174,7 +174,8 @@ def market_page(s, lg):
         st.plotly_chart(px.line(x=[h["ts"] for h in hist], y=[h["value"] for h in hist],
                                 labels=dict(x="time", y=r["reference_currency"]), template="plotly_dark",
                                 color_discrete_sequence=["#f2c14e"]))
-        listings(s, lg, r["asset_id"], r["value"], r["reference_currency"])
+        listings(s, lg, r["name"], s.get(Asset, r["asset_id"]).category.startswith("Unique"), r["value"],
+                 r["reference_currency"])
 
 
 def _forecast(f, now_value):
@@ -186,18 +187,17 @@ def _forecast(f, now_value):
     return f":gray[{txt} (weak)]" if f["confidence"] < 0.3 else f':{"green" if up else "red"}[{txt}]'
 
 
-def listings(s, lg, aid, value, currency, key="listings"):
+def listings(s, lg, name, unique, value, currency, key="listings"):
     """Search trade2 with a max-price ceiling; links to the result and its live view (new listings stream in)."""
     st.subheader(T.LISTINGS)
     st.caption(T.LISTINGS_NOTE)
     c1, c2 = st.columns([1, 2], vertical_alignment="bottom")
-    cap = c1.number_input(T.MAX_PRICE.format(currency), min_value=0.0, value=float(f"{value * 0.7:.3g}"),
+    cap = c1.number_input(T.MAX_PRICE.format(currency), min_value=0.0, value=float(f"{value * 0.7:.3g}") if value else 0.0,
                           key=f"{key}_max", help=T.MAX_PRICE_HELP)
     if not c2.button(T.LISTINGS_FIND, key=f"{key}_find", type="primary"):
         return
     try:
-        a = s.get(Asset, aid)
-        r = trade.listings(Client(), s.get(League, lg).name, a.name, a.category.startswith("Unique"),
+        r = trade.listings(Client(), s.get(League, lg).name, name, unique,
                            max_price=cap or None, currency=currency)
     except SourceError as e:
         return st.error(f"{T.LISTINGS_ERROR} {e}")
@@ -232,7 +232,8 @@ def live_search(s, lg):
                         key="live_item")
     if pick is not None:
         r = next(r for r in rows if r["asset_id"] == pick)
-        listings(s, lg, pick, r["value"] * pct / 100 / 0.7, r["reference_currency"], key="live")
+        listings(s, lg, r["name"], r["category"].startswith("Unique"), r["value"] * pct / 100 / 0.7,
+                 r["reference_currency"], key="live")
 
 
 SUSPECT_GAP_PCT = 100.0
@@ -331,6 +332,13 @@ def build_tracker(s, lg):
         with st.container(key="tbl_build"):
             st.table(_item_rows(items, prices, art, cur), hide_index=True, border="horizontal",
                      alt=f"{len(items)} items in this build with icon, base and price")
+        pick = st.selectbox(T.LIVE_PICK, items, format_func=lambda i: i[0], index=None,
+                            placeholder=T.LIVE_PICK_HINT, key="build_item")
+        if pick:  # uniques search by name, everything else by base type (a rare's name is random)
+            n, base, rar = pick
+            p = prices.get(n)
+            listings(s, lg, n if rar == "UNIQUE" or not base else base, rar == "UNIQUE",
+                     p and p["value"], p["reference_currency"] if p else "exalted", key="build")
         if gems:
             st.markdown(f"**{T.BUILD_GEMS}** " + " \u00b7 ".join(_img(art.get(g)) + g for g in gems))
     q = st.text_input(T.FIND_ITEM, placeholder=T.FIND_ITEM_HINT).strip().lower()

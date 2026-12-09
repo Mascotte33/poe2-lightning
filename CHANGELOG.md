@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased] — 2026-12-09 — Build tracker: live search per build item
+- **Files:** poe2_lightning/dashboard.py, builds.py, ui_strings.py; tests/test_dashboard.py, tests/test_phase6.py; KNOWN_ISSUES.md, PROJECT_STATUS.md, ROADMAP.md.
+- **Changes:** Under the build's item table, "Set up a live search" picks any item and creates a trade2 search with "Open live search" / "Open search" links. Uniques are searched by name; other items by base type. The max price defaults to 70% of the item's price. A poe.ninja link now says to paste its "Import code for Path of Building", because poe.ninja blocks app fetches. Checked in the running app: Soul Hope gave a `/live` link (1711 listings).
+- **Tests executed:** full suite.
+- **Test results:** 150 passed.
+
 ## [Unreleased] — 2026-12-09 — Live search: real live hit seen
 - **Files:** KNOWN_ISSUES.md, ROADMAP.md, CHANGELOG.md.
 - **Changes:** An uncapped Necromantle `/live` tab was left open in a normal browser. A new Necromantle listed at 18:23 UTC for 1 exalted showed up in the tab ("Showing 1 result", "listed 2 minutes ago"), matching the trade API's newest listing. The price cap was checked through the API only. No code changed.

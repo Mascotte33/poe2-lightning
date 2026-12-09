@@ -80,6 +80,9 @@ def import_build(text: str, client) -> dict:
     """Pasted PoB code or pobb.in/pastebin link -> parsed build. Links are fetched read-only via `client`."""
     text = text.strip()
     url = raw_url(text)
+    if re.match(r"^(?:https?://)?(?:www\.)?poe\.ninja/", text):  # Cloudflare blocks non-browser fetches
+        raise ValueError("poe.ninja links can't be fetched by apps. On the build page copy the "
+                         "'Import code for Path of Building' box and paste that code here")
     if url is None and re.match(r"^(?:https?://|www\.)", text):
         raise ValueError("unsupported build link; supported: pobb.in, pastebin.com, or paste the PoB code")
     code = client.get_bytes(url).decode("utf-8", "replace") if url else text

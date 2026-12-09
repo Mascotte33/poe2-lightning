@@ -33,7 +33,7 @@ STATUS_NOTE = ("`status` column: FRESH / HISTORICAL / AGGREGATED as stored, STAL
                "freshness threshold, ESTIMATED / SIMULATED where derived.")
 FRESHNESS = "Source freshness"
 CATALOG = "Asset catalog (all leagues)"
-BUILD_INPUT = "Path of Building code or pobb.in / pastebin link"
+BUILD_INPUT = "Path of Building code (poe.ninja: copy its PoB import code) or pobb.in / pastebin link"
 BUILD_IMPORT = "Import build"
 BUILD_ERROR = "Could not import build: {}"
 BUILD_NOTE = "{} items in this build, {} priced in the selected league. Rares are priced by their mods, so only uniques and currency get a price."

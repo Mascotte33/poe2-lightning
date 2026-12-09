@@ -62,6 +62,11 @@ def test_rejects_non_builds(text):
         builds.import_build(text, BytesClient(b""))
 
 
+def test_poe_ninja_link_says_paste_the_code():
+    with pytest.raises(ValueError, match="Import code for Path of Building"):
+        builds.import_build("poe.ninja/poe2/builds/standard/character/a/b", BytesClient(b""))
+
+
 # --- demand signals and build watch ---
 
 def seed_unique(s, league_id, name, prices, listings):

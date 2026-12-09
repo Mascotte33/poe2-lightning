@@ -6,6 +6,7 @@ from streamlit.testing.v1 import AppTest
 from test_collectors import FIX, FakeClient, _isolated_dirs, fixture  # noqa: F401
 from test_phase6 import CODE, seed_cx, seed_ninja
 
+from poe2_lightning import builds
 from poe2_lightning import ui_strings as T
 from poe2_lightning.config import settings
 from poe2_lightning.dashboard import PAGES
@@ -85,6 +86,24 @@ def test_build_import_from_pasted_code(leagues):
     at.button[0].click().run()
     assert not at.exception and not at.error and at.table  # uniques listed, NO_PRICE for unpriced ones
 
+
+
+def test_build_item_opens_live_search(leagues, monkeypatch):
+    from poe2_lightning import trade
+    seen = []
+    monkeypatch.setattr(trade, "listings", lambda c, lg, name, unique=True, **k: seen.append((name, unique)) or dict(
+        total=0, url="https://example.invalid/x", live="https://example.invalid/x/live", listings=[]))
+    at = app(T.BUILDS)
+    at.text_area[0].input(CODE)
+    at.button[0].click().run()
+    box = at.selectbox(key="build_item")
+    rare = next((i["name"], i["base"], i["rarity"]) for i in builds.import_build(CODE, None)["items"]
+                if i["rarity"] == "RARE")  # a rare is searched by its base, not its random name
+    box.set_value(rare).run()
+    _by_label(at.button, T.LISTINGS_FIND).click().run()
+    (name, unique), = seen
+    assert not at.exception and not unique and name == rare[1]
+    assert at.link_button[0].proto.url == "https://example.invalid/x/live"
 
 def test_build_find_item(leagues):
     at = app(T.BUILDS)

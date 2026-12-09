@@ -143,5 +143,6 @@ Depends on: all
 - [x] Verify the price-filter shape against the real trade API (live call 2026-12-09)
 - [x] Confirm the `/live` page URL by hand (opened in a normal browser 2026-12-09; a real Necromantle listing appeared live)
 - [x] Icons in Live search and Arbitrage; Build tracker item table + item search
+- [x] Build tracker: live search for any build item (uniques by name, others by base); poe.ninja links explain to paste the PoB code
 - [x] Fix CX↔poe.ninja mapping behind the "suspect" arbitrage pairs (tier icons; remaining suspects are thin CX hours)
 - [x] Arbitrage: CX mid from the window median, not the last hour
