@@ -6,6 +6,7 @@ Rows carry `status`: the stored quality, or STALE once older than the source thr
 
 from collections import defaultdict
 from datetime import UTC, datetime, timedelta
+from statistics import median
 
 from sqlalchemy import and_, func, select
 from sqlalchemy.orm import Session
@@ -85,8 +86,9 @@ def market_snapshot(session: Session, league_id: int, category: str | None = Non
 
 def currency_analysis(session: Session, league_id: int, hours: int = 24, limit: int = 100, offset: int = 0,
                       now: datetime | None = None) -> list[dict]:
-    """CX pairs in one league over the `hours` before the newest CX hour: latest low/high ratio, mid,
-    spread % ((high-low)/low), summed volume (in base). Sorted by volume. The window ends at the newest data,
+    """CX pairs in one league over the `hours` before the newest CX hour: latest low/high ratio, median hourly
+    mid and median hourly spread % ((high-low)/low) over the window, so one thin or junk hour cannot set the
+    price; summed volume (in base). Sorted by volume. The window ends at the newest data,
     not at `now`, so old data is still shown — labelled STALE."""
     _check_page(limit, offset)
     now = now or datetime.now(UTC)
@@ -104,11 +106,11 @@ def currency_analysis(session: Session, league_id: int, hours: int = 24, limit: 
     for (base, quote), rs in pairs.items():
         priced = [r for r in rs if r.ratio_low is not None and r.ratio_high is not None]
         last = priced[-1] if priced else rs[-1]
-        lo, hi = last.ratio_low, last.ratio_high
+        spreads = [(r.ratio_high - r.ratio_low) / r.ratio_low * 100 for r in priced if r.ratio_low]
         out.append(dict(base=names.get(base), quote=names.get(quote), base_asset_id=base, quote_asset_id=quote,
-                        ts=last.ts, ratio_low=lo, ratio_high=hi,
-                        mid=(lo + hi) / 2 if priced else None,
-                        spread_pct=round((hi - lo) / lo * 100, 4) if priced and lo else None,
+                        ts=last.ts, ratio_low=last.ratio_low, ratio_high=last.ratio_high,
+                        mid=median((r.ratio_low + r.ratio_high) / 2 for r in priced) if priced else None,
+                        spread_pct=round(median(spreads), 4) if spreads else None,
                         volume=sum(r.volume or 0 for r in rs), hours=hours,
                         status=read_status(last.quality_status, last.ts, src, now)))
     out.sort(key=lambda d: (-d["volume"], d["base"] or "", d["quote"] or ""))

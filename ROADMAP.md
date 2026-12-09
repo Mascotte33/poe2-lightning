@@ -143,4 +143,4 @@ Depends on: all
 - [ ] Verify the live-search URL and price-filter shape against the real trade site
 - [x] Icons in Live search and Arbitrage; Build tracker item table + item search
 - [x] Fix CX↔poe.ninja mapping behind the "suspect" arbitrage pairs (tier icons; remaining suspects are thin CX hours)
-- [ ] Arbitrage: CX mid from the window median, not the last hour
+- [x] Arbitrage: CX mid from the window median, not the last hour

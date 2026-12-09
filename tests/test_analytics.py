@@ -8,7 +8,7 @@ from test_collectors import HOUR, NOW, FakeClient, _isolated_dirs, fixture, leag
 from poe2_lightning import analytics, market
 from poe2_lightning.cx import collect_hour
 from poe2_lightning.ingest import FRESH, STALE, UNAVAILABLE, asset_ids, get_source, insert_rows, run, source_freshness
-from poe2_lightning.models import PriceHistory, QualityStatus, SourceStatus
+from poe2_lightning.models import CurrencyRate, PriceHistory, QualityStatus, SourceStatus
 from poe2_lightning.ninja import collect_exchange
 
 T0 = datetime(2026, 12, 2, 12, tzinfo=UTC)
@@ -183,3 +183,19 @@ def test_liquidity_uses_listings_when_no_volume():
     assert by_listings["components"]["liquidity"] == 0.5
     assert by_listings["confidence"] == analytics.opportunity_score(RISING, 5000, FRESH)["confidence"]
     assert analytics.opportunity_score(RISING, None, FRESH)["components"]["liquidity"] == 0.0
+
+
+def test_currency_analysis_medians_ignore_one_junk_hour(session):
+    now = datetime.fromtimestamp(HOUR + 2 * 3600, UTC)
+    collect_hour(session, FakeClient({str(HOUR): fixture("cx_hour.json")}), HOUR, now)
+    std = league(session, "Standard").id
+    first = next(r for r in session.scalars(select(CurrencyRate).where(CurrencyRate.league_id == std))
+                 if r.ratio_low == 2 and r.ratio_high == 8)  # SkillGemUncut20, mid 5, spread 300%
+    for h, (lo, hi) in enumerate([(4, 5), (0.01, 1000)], 1):  # a normal hour, then a junk one
+        session.add(CurrencyRate(league_id=std, ts=first.ts + timedelta(hours=h), base_asset_id=first.base_asset_id,
+                                 quote_asset_id=first.quote_asset_id, ratio_low=lo, ratio_high=hi, volume=1,
+                                 source_id=first.source_id, quality_status=first.quality_status))
+    session.commit()
+    uncut = next(r for r in market.currency_analysis(session, std, now=now) if r["base"] == "SkillGemUncut20")
+    assert (uncut["ratio_low"], uncut["ratio_high"]) == (0.01, 1000)  # latest hour still shown as-is
+    assert (uncut["mid"], uncut["spread_pct"]) == (5.0, 300.0)  # medians of (5, 4.5, 500) and (300, 25, ~1e7)

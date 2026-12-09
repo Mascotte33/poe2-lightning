@@ -1,7 +1,7 @@
 # Project Status — poe2-lightning
 
 - **Current phase:** v1.2.0 released (all phases done)
-- **Current task:** CX↔poe.ninja mapping fix (tier icons) done on `develop` (unreleased); next: arbitrage CX mid from the window median
+- **Current task:** arbitrage CX mid/spread from the 24 h window median done on `develop` (unreleased); next: decide how to treat 0%-spread CX pairs (see KNOWN_ISSUES)
 - **Overall progress:** 100%
 - **Last update:** 2026-12-09
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased] — 2026-12-09 — Arbitrage: CX price from the window median
+- **Files:** poe2_lightning/market.py; tests/test_analytics.py; KNOWN_ISSUES.md, ROADMAP.md, PROJECT_STATUS.md.
+- **Changes:** `currency_analysis` now sets a CX pair's mid and spread % from the median of the priced hours over the window, not from the last hour. One junk hour (e.g. low 0.01 / high 1000) no longer sets the price. The low/high columns still show the latest hour.
+- **Tests executed:** full suite; new test showing a junk last hour leaves the median mid and spread unchanged. Real-DB re-count of suspect pairs.
+- **Test results:** 148 passed. Suspect arbitrage pairs went from 43 of 72 to 37 of 71; most of those left have a 0% median spread (see KNOWN_ISSUES).
+
 ## [Unreleased] — 2026-12-09 — CX↔poe.ninja mapping fix
 - **Files:** poe2_lightning/signals.py; tests/test_gapfix2.py; KNOWN_ISSUES.md, ROADMAP.md.
 - **Changes:** On poe.ninja, tiers and levels share one icon (Orb of Augmentation, Greater…, Perfect…), so CX "CurrencyAddModToMagic" was paired with whichever tier came last, e.g. Perfect Orb of Augmentation. A derived pair now needs a basename that is unique on both sides. The base tiers of aug, regal and transmute are pinned by hand; transmute→divine now matches poe.ninja exactly (gap 0%, volume 29k).
