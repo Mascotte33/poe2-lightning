@@ -1,5 +1,14 @@
 # Changelog
 
+## [Unreleased] — 2026-12-09 — Market table in the poe2scout style
+- **Files:** poe2_lightning/dashboard.py, ui_strings.py, .streamlit/config.toml, tests/test_dashboard.py.
+- **Changes:**
+  - The Market item table is now a static `st.table` in a bordered dark card. It has no resize handle, toolbar or grid, and uses uppercase grey headers with inline icons and sparklines.
+  - An "Item details" picker below the table replaces row selection. It opens the price chart and live listings.
+  - Readable prices: thousands separators, 3 significant digits, and no exponent notation for tiny values.
+  - Darker background (`#0b0c0e` / `#14161b`).
+- **Test results:** 158 passed.
+
 ## [Unreleased] — 2026-12-09 — Static read-only tables
 - **Files:** poe2_lightning/dashboard.py, .streamlit/config.toml, tests/test_dashboard.py.
 - **Changes:**

@@ -179,3 +179,9 @@ def test_score_history_job_feeds_scanner_chart(leagues):
         assert rows and {r.league_id for r in rows} <= set(leagues) and len({r.ts for r in rows}) == 2
     at = app(T.SCANNER, leagues[0])
     assert not [i for i in at.info if i.value == T.NO_SCORES] and at.get("plotly_chart")
+
+
+def test_price_format():
+    from poe2_lightning.dashboard import _price
+    assert [_price(v) for v in (11966.4, 19.83, 0.000842, 7.02e-05, None)] == [
+        "11,966", "19.8", "0.000842", "0.0000702", ""]

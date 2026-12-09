@@ -3,6 +3,7 @@
 Read-mostly view over the existing read functions. Every league-dependent page reads with the sidebar league's id.
 No trade execution or automation (D-001).
 """
+import base64
 import re
 from pathlib import Path
 from urllib.parse import quote
@@ -43,6 +44,13 @@ div.st-key-market_cat label[data-testid="stRadioOption"] {padding: .3rem .5rem; 
 div.st-key-market_cat img {height: 1.6em !important; max-height: 1.6em !important; vertical-align: middle;
   margin-right: .45rem}
 .brand {white-space: nowrap; overflow: hidden; text-overflow: ellipsis}
+div.st-key-market_table {border: 1px solid #262b35; border-radius: 8px; padding: 0 .6rem; background: #111318}
+div.st-key-market_table th {text-transform: uppercase; font-size: .72rem; letter-spacing: .06em; color: #8a8f98;
+  font-weight: 600}
+div.st-key-market_table td {vertical-align: middle; padding-top: .3rem; padding-bottom: .3rem; white-space: nowrap}
+div.st-key-market_table td p {white-space: nowrap !important}
+div.st-key-market_table td img {display: inline; height: 2em; vertical-align: middle; margin-right: .4rem}
+div.st-key-market_table td a {color: #7aa2f7; font-size: .85rem}
 </style>"""
 
 
@@ -81,6 +89,29 @@ def _label(category):
     return re.sub(r"(?<=[a-z])(?=[A-Z])", " ", category)
 
 
+def _spark(vals):
+    """Tiny inline SVG line (green up, red down) as a markdown image; poe2scout-style history cell."""
+    vals = [v for v in vals or [] if v is not None]
+    if len(vals) < 2:
+        return ""
+    lo, hi = min(vals), max(vals)
+    pts = " ".join(f"{i * 100 / (len(vals) - 1):.1f},{28 - (v - lo) / ((hi - lo) or 1) * 24:.1f}"
+                   for i, v in enumerate(vals))
+    col = "#4ade80" if vals[-1] >= vals[0] else "#f87171"
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" width="100" height="30"><polyline points="{pts}" '
+           f'fill="none" stroke="{col}" stroke-width="1.6"/></svg>')
+    return f"![](data:image/svg+xml;base64,{base64.b64encode(svg.encode()).decode()})"
+
+
+def _price(v):
+    if v is None: return ""
+    return f"{v:,.0f}" if v >= 100 else f"{v:.3g}" if v >= 0.01 else f"{v:.7f}".rstrip("0")
+
+
+def _num(v, fmt):
+    return "" if v is None else format(v, fmt)
+
+
 def market_page(s, lg):
     cats = [c for c in market.CATEGORY_SOURCE if c != "cx"]  # CX pairs have their own page and no item art
     icons = dict(s.execute(select(Asset.category, func.min(Asset.icon_url)).where(Asset.icon_url.is_not(None))
@@ -94,25 +125,27 @@ def market_page(s, lg):
     refs = {r["reference_currency"] for r in rows}
     ref_icons = dict(s.execute(select(Asset.source_key, Asset.icon_url)
                                .where(Asset.source_key.in_([f"ninja:{c}" for c in refs]))).all())
-    table = [dict(icon=r["icon"], name=r["name"], price=r["value"],
-                  cur=ref_icons.get(f'ninja:{r["reference_currency"]}'), spark=r["spark"], change=r["change"],
-                  volume=r["volume"], listings=r["listing_count"], wiki=WIKI + quote(r["name"].replace(" ", "_")),
-                  status=r["status"]) for r in rows]
-    st.caption(T.MARKET_NOTE.format(len(rows), _label(cat), refs.pop() if len(refs) == 1 else "mixed currencies",
+    st.caption(T.MARKET_NOTE.format(len(rows), _label(cat), next(iter(refs)) if len(refs) == 1 else "mixed currencies",
                                     SOURCES[market.CATEGORY_SOURCE[cat]][0]))
-    cc = st.column_config
-    pick = st.dataframe(
-        table, hide_index=True, height=min(40 + 36 * len(table), 760), row_height=36, on_select="rerun",
-        selection_mode="single-row", key="market_table",
-        column_config=dict(
-            icon=cc.ImageColumn("", width=40), name=cc.TextColumn(T.ITEM, width="large"),
-            price=cc.NumberColumn(T.PRICE, format="%.4g"), cur=cc.ImageColumn("", width=30),
-            spark=cc.LineChartColumn(T.LAST_7D, width="medium"),
-            change=cc.NumberColumn(T.CHANGE_7D, format="%+.1f%%"),
-            volume=cc.NumberColumn(T.VOLUME, format="%.0f"), listings=cc.NumberColumn(T.LISTINGS_COL, format="%d"),
-            wiki=cc.LinkColumn("", display_text="Wiki", width=50), status=cc.TextColumn(T.STATUS, width="small")))
-    if pick.selection.rows:
-        r = rows[pick.selection.rows[0]]
+    table = []
+    for r in rows:
+        cur = ref_icons.get(f'ninja:{r["reference_currency"]}')
+        ch = r["change"]
+        table.append({
+            T.ITEM: (f'![]({r["icon"]}) ' if r["icon"] else "") + f'**{r["name"]}**',
+            T.PRICE: f'{_price(r["value"])} ' + (f"![]({cur})" if cur else r["reference_currency"]),
+            T.LAST_7D: _spark(r["spark"]),
+            T.CHANGE_7D: "" if ch is None else f':{"green" if ch >= 0 else "red"}[{ch:+.1f}%]',
+            T.VOLUME: _num(r["volume"], ",.0f"), T.LISTINGS_COL: _num(r["listing_count"], ",.0f"),
+            T.STATUS: r["status"], "": f'[Wiki]({WIKI + quote(r["name"].replace(" ", "_"))})'})
+    with st.container(key="market_table"):
+        st.table(table, hide_index=True, border="horizontal",
+                 alt=f"{len(rows)} {_label(cat)} items with price, 7-day trend, volume and listings")
+    names = {r["asset_id"]: r["name"] for r in rows}
+    pick = st.selectbox(T.DETAILS, list(names), format_func=names.get, index=None, placeholder=T.DETAILS_HINT,
+                        key="market_item")
+    if pick is not None:
+        r = next(r for r in rows if r["asset_id"] == pick)
         st.subheader(r["name"])
         hist = market.price_history(s, lg, r["asset_id"], limit=market.MAX_PAGE)
         st.plotly_chart(px.line(x=[h["ts"] for h in hist], y=[h["value"] for h in hist],
