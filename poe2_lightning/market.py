@@ -135,6 +135,7 @@ def market_board(session: Session, league_id: int, category: str, days: int = 7,
         out.append(dict(asset_id=a.id, icon=a.icon_url, name=a.name, value=last.value,
                         reference_currency=last.reference_currency, volume=last.volume,
                         listing_count=last.listing_count, spark=[p.value for p, _ in obs],
+                        forecast=analytics.predict([(p.ts, p.value) for p, _ in obs], 24),
                         change=(last.value - first) / first * 100 if len(obs) > 1 and first else None,
                         status=read_status(last.quality_status, last.ts, src, now)))
     return sorted(out, key=lambda r: -r["value"])

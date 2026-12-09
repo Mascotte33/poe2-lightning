@@ -56,3 +56,9 @@ Settled decisions. Do not reopen without a clear new reason.
 - **Decision:** Live trade2 listings are fetched only when the user clicks "Find listings" on the History page (anonymous search + fetch, cheapest 10, online sellers). Each listing's `whisper` string from GGG is shown in a code block whose copy button copies it; the user pastes it in game. Nothing is sent, bought or automated (D-001). The trade-site search link is shown labelled UNVERIFIED because the page sits behind a browser check.
 - **Reason:** No scheduled trade2 polling (tight limits, penalties up to 1 h, shared IP with the user's own browsing); the whisper text comes from GGG, so no format is guessed.
 - **Files:** poe2_lightning/trade.py, poe2_lightning/http.py (POST + per-endpoint trade2 buckets), poe2_lightning/dashboard.py.
+- **Amended 2026-12-09:** copy-whisper removed; the user whispers or travels to hideout with the official site's own buttons.
+
+## D-013 — Live search via the official site, not in-app polling
+- **Decision:** The Live search page (replacing Scanner) builds an anonymous trade2 search with a price cap (buy-below % of the stored market price) on a user click and links to that search's live page. The app does not stream or poll listings. Portfolio is removed from the dashboard (no game connection without OAuth); its tables stay.
+- **Reason:** Hourly data cannot catch a cheap listing that is gone in seconds. The official live search runs in the user's logged-in browser, so it needs no cookie from us (D-001) and no background polling (D-012).
+- **Files:** poe2_lightning/trade.py, poe2_lightning/dashboard.py.

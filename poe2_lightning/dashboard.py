@@ -4,8 +4,8 @@ Read-mostly view over the existing read functions. Every league-dependent page r
 No trade execution or automation (D-001).
 """
 import base64
-from datetime import UTC, datetime, timedelta
 import re
+from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import quote
 
@@ -13,15 +13,14 @@ import plotly.express as px
 import streamlit as st
 from sqlalchemy import func, inspect, select
 
-from poe2_lightning import alerts, builds, db, market, portfolio, signals, trade, tuning, worker
+from poe2_lightning import alerts, builds, db, market, signals, trade, tuning, worker
 from poe2_lightning import ui_strings as T
 from poe2_lightning.config import settings
 from poe2_lightning.http import Client, SourceError
 from poe2_lightning.ingest import SOURCES, _utc, source_freshness
-from poe2_lightning.leagues import default_league, league_select
+from poe2_lightning.leagues import default_league
 from poe2_lightning.log import setup_logging
-from poe2_lightning.models import (Asset, DataSource, League, LeagueStatus, OpportunityScore, Portfolio,
-                                   SourceStatus)
+from poe2_lightning.models import Asset, DataSource, League, LeagueStatus, SourceStatus
 
 PAGE_SIZE = 50
 GLOBAL_SOURCES = {"trade2_leagues", "cx_history"}  # collected once for all leagues (league_id NULL)
@@ -133,6 +132,7 @@ def market_page(s, lg):
                                .where(Asset.source_key.in_([f"ninja:{c}" for c in refs]))).all())
     st.caption(T.MARKET_NOTE.format(len(rows), _label(cat), next(iter(refs)) if len(refs) == 1 else "mixed currencies",
                                     SOURCES[market.CATEGORY_SOURCE[cat]][0]))
+    spikes = {d["asset_id"]: d["change_pct"] for d in signals.demand_spikes(s, lg)}
     table = []
     for r in rows:
         cur = ref_icons.get(f'ninja:{r["reference_currency"]}')
@@ -142,11 +142,13 @@ def market_page(s, lg):
             T.PRICE: f'{_price(r["value"])} ' + (f"![]({cur})" if cur else r["reference_currency"]),
             T.LAST_7D: _spark(r["spark"]),
             T.CHANGE_7D: "" if ch is None else f':{"green" if ch >= 0 else "red"}[{ch:+.1f}%]',
+            T.FORECAST_COL: _forecast(r["forecast"], r["value"]),
+            T.DEMAND_COL: f':orange[\u25b2 {spikes[r["asset_id"]]:+.0f}%]' if r["asset_id"] in spikes else "",
             T.VOLUME: _num(r["volume"], ",.0f"), T.LISTINGS_COL: _num(r["listing_count"], ",.0f"),
             T.STATUS: r["status"], "": f'[Wiki]({WIKI + quote(r["name"].replace(" ", "_"))})'})
     with st.container(key="market_table"):
         st.table(table, hide_index=True, border="horizontal",
-                 alt=f"{len(rows)} {_label(cat)} items with price, 7-day trend, volume and listings")
+                 alt=f"{len(rows)} {_label(cat)} items with price, 7-day trend, forecast, demand and listings")
     names = {r["asset_id"]: r["name"] for r in rows}
     pick = st.selectbox(T.DETAILS, list(names), format_func=names.get, index=None, placeholder=T.DETAILS_HINT,
                         key="market_item")
@@ -157,73 +159,94 @@ def market_page(s, lg):
         st.plotly_chart(px.line(x=[h["ts"] for h in hist], y=[h["value"] for h in hist],
                                 labels=dict(x="time", y=r["reference_currency"]), template="plotly_dark",
                                 color_discrete_sequence=["#f2c14e"]))
-        listings(s, lg, r["asset_id"])
+        listings(s, lg, r["asset_id"], r["value"], r["reference_currency"])
 
 
-def listings(s, lg, aid):
+def _forecast(f, now_value):
+    """24 h ESTIMATED price with direction; greyed when the fit is weak."""
+    if f is None:
+        return ""
+    up = f["value"] >= now_value
+    txt = f'{"\u2197" if up else "\u2198"} {_price(f["value"])}'
+    return f":gray[{txt} (weak)]" if f["confidence"] < 0.3 else f':{"green" if up else "red"}[{txt}]'
+
+
+def listings(s, lg, aid, value, currency, key="listings"):
+    """Search trade2 with a max-price ceiling; links to the result and its live view (new listings stream in)."""
     st.subheader(T.LISTINGS)
     st.caption(T.LISTINGS_NOTE)
-    if not st.button(T.LISTINGS_FIND):
+    c1, c2 = st.columns([1, 2], vertical_alignment="bottom")
+    cap = c1.number_input(T.MAX_PRICE.format(currency), min_value=0.0, value=float(f"{value * 0.7:.3g}"),
+                          key=f"{key}_max", help=T.MAX_PRICE_HELP)
+    if not c2.button(T.LISTINGS_FIND, key=f"{key}_find", type="primary"):
         return
     try:
         a = s.get(Asset, aid)
-        r = trade.listings(Client(), s.get(League, lg).name, a.name, a.category.startswith("Unique"))
+        r = trade.listings(Client(), s.get(League, lg).name, a.name, a.category.startswith("Unique"),
+                           max_price=cap or None, currency=currency)
     except SourceError as e:
         return st.error(f"{T.LISTINGS_ERROR} {e}")
-    st.link_button(T.OPEN_TRADE.format(r["total"]), r["url"], icon=":material/open_in_new:", type="primary")
+    with st.container(horizontal=True):
+        st.link_button(T.OPEN_LIVE, r["live"], icon=":material/notifications_active:", type="primary")
+        st.link_button(T.OPEN_TRADE.format(r["total"]), r["url"], icon=":material/open_in_new:")
     if r["listings"]:
         st.table([{T.PRICE: f'{x["price"]} {x["currency"]}', T.SELLER: x["seller"], T.LISTED: x["indexed"]}
                   for x in r["listings"]], hide_index=True,
                  alt=f'Cheapest {len(r["listings"])} online listings: price, seller, listed time')
 
 
-def scanner(s, lg):
-    st.caption(T.SCANNER_NOTE)
-    _table(market.scan(s, lg, _category("scan_cat"), **_paging("scan_page")))
-    st.subheader(T.SCORE_HISTORY)
-    aid = _asset(s, lg, "score_asset")
-    rows = [] if aid is None else s.execute(league_select(OpportunityScore, lg).where(
-        OpportunityScore.asset_id == aid).order_by(OpportunityScore.ts)).scalars().all()
+def live_search(s, lg):
+    """Suggested items to put a live search on: best Opportunity Score first, with a buy-below price."""
+    st.caption(T.LIVE_NOTE)
+    c1, c2 = st.columns(2, vertical_alignment="bottom")
+    cat = c1.selectbox(T.CATEGORY, [T.ALL] + [c for c in market.CATEGORY_SOURCE if c != "cx"], key="live_cat")
+    pct = c2.number_input(T.BUY_BELOW, 10, 95, 70, step=5, key="live_pct")
+    rows = market.scan(s, lg, None if cat == T.ALL else cat, limit=25)
     if not rows:
-        return st.info(T.NO_SCORES)
-    st.plotly_chart(px.line(x=[r.ts for r in rows], y=[r.score for r in rows], labels=dict(x="time", y="score")))
-
-
-def forecast(s, lg):
-    st.warning(T.ESTIMATED_NOTE)
-    aid = _asset(s, lg, "fc_asset")
-    if aid is None:
         return st.info(T.NO_DATA)
-    f = market.forecast(s, lg, aid, st.number_input(T.HORIZON, 1, 168, 24))
-    if f is None:
-        return st.info(T.NO_FORECAST)
-    c1, c2 = st.columns(2)
-    c1.metric(T.FC_VALUE.format(f["horizon_h"]), _price(f["value"]), border=True)
-    c2.metric(T.FC_CONFIDENCE, f'{f["confidence"]:.0%}', border=True, help=T.FC_CONFIDENCE_HELP)
+    st.table([{T.ITEM: f'**{r["name"]}**', T.CATEGORY: _label(r["category"]),
+               T.PRICE: f'{_price(r["value"])} {r["reference_currency"]}',
+               T.BUY_AT: f':green[\u2264 {_price(r["value"] * pct / 100)} {r["reference_currency"]}]',
+               T.SCORE: f'{r["score"]:.0f}'} for r in rows],
+             hide_index=True, border="horizontal",
+             alt=f"{len(rows)} suggested items with market price and a buy-below price at {pct}%")
+    names = {r["asset_id"]: r["name"] for r in rows}
+    pick = st.selectbox(T.LIVE_PICK, list(names), format_func=names.get, index=None, placeholder=T.LIVE_PICK_HINT,
+                        key="live_item")
+    if pick is not None:
+        r = next(r for r in rows if r["asset_id"] == pick)
+        listings(s, lg, pick, r["value"] * pct / 100 / 0.7, r["reference_currency"], key="live")
 
 
-def demand(s, lg):
-    st.subheader(T.SPIKES)
-    st.caption(T.SPIKES_NOTE.format(signals.SPIKE_PCT))
-    spikes = signals.demand_spikes(s, lg)
-    if spikes:
-        st.table([{T.ITEM: d["name"], T.CHANGE: f':green[{d["change_pct"]:+.1f}%]',
-                   T.PRICE: f'{_price(d["value"])} {d["reference_currency"]}',
-                   T.BASELINE: f'{_price(d["baseline"])} {d["reference_currency"]}',
-                   T.LISTINGS_COL: _num(d["listings"], ",.0f"), T.SEEN: _when(d["ts"])} for d in spikes],
-                 hide_index=True, alt=f"{len(spikes)} items whose price jumped over their 48-hour median")
-    else:
-        st.info(T.NO_SPIKES)
-    st.subheader(T.DEMAND_ALL)
-    _table(signals.demand_signals(s, lg, _category("dem_cat"), **_paging("dem_page")))
+SUSPECT_GAP_PCT = 100.0
+
+
+def _verdict(r):
+    gap, spread = r["edge_pct"], r["spread_pct"]
+    if not spread or abs(gap) > SUSPECT_GAP_PCT:  # 0% spread or a 1000x gap = thin or mismatched pair, not profit
+        return ":gray[Suspect data: thin or mismatched pair]"
+    if abs(gap) <= spread:
+        return ":gray[No: gap smaller than the CX spread]"
+    return f':green[Sell {r["base"]} on CX]' if gap > 0 else f':green[Buy {r["base"]} on CX]'
 
 
 def arbitrage(s, lg):
     st.caption(T.ARB_NOTE)
-    _table(signals.arbitrage(s, lg))
-    st.subheader(T.CX)
-    st.caption(T.STATUS_NOTE)
-    _table(market.currency_analysis(s, lg, st.number_input(T.HOURS, 1, 720, 24), **_paging("cx_page")))
+    rows = sorted(signals.arbitrage(s, lg), key=lambda r: -abs(r["edge_pct"]))
+    if rows:
+        st.table([{T.ARB_PAIR: f'**{r["base"]} \u2192 {r["quote"]}**',
+                   T.ARB_CX: f'1 = {_price(r["cx_mid"])} {r["quote"]}',
+                   T.ARB_NINJA: f'1 = {_price(r["ninja_implied"])} {r["quote"]}',
+                   T.ARB_GAP: f':{"green" if r["edge_pct"] > 0 else "red"}[{r["edge_pct"]:+.1f}%]',
+                   T.ARB_SPREAD: _num(r["spread_pct"], ".1f") + "%" if r["spread_pct"] is not None else "",
+                   T.VOLUME: _num(r["cx_volume"], ",.0f"), T.ARB_VERDICT: _verdict(r)} for r in rows],
+                 hide_index=True, border="horizontal",
+                 alt=f"{len(rows)} currency pairs: CX rate vs poe.ninja rate, gap, spread and verdict")
+    else:
+        st.info(T.NO_DATA)
+    with st.expander(T.CX):
+        st.caption(T.STATUS_NOTE)
+        _table(market.currency_analysis(s, lg, st.number_input(T.HOURS, 1, 720, 24), **_paging("cx_page")))
 
 
 def build_tracker(s, lg):
@@ -236,32 +259,6 @@ def build_tracker(s, lg):
         st.json({k: v for k, v in b.items() if k != "items"})
         st.subheader(T.BUILD_UNIQUES)
         _table(signals.build_watch(s, lg, b))
-
-
-def portfolios(s, lg):
-    with st.form("new_portfolio"):
-        name = st.text_input(T.PORTFOLIO_NAME)
-        if st.form_submit_button(T.PORTFOLIO_CREATE) and name.strip():
-            portfolio.create_portfolio(s, lg, name.strip())
-    ps = {p.id: p.name for p in s.scalars(league_select(Portfolio, lg))}
-    if not ps:
-        return st.info(T.NO_PORTFOLIO)
-    pid = st.selectbox(T.PORTFOLIO_PICK, list(ps), format_func=ps.get)
-    aid = _asset(s, lg, "pf_asset")
-    if aid is not None:
-        with st.form("record"):
-            qty, note = st.number_input(T.QUANTITY, value=0.0), st.text_input(T.NOTE)
-            if st.form_submit_button(T.RECORD):
-                try:
-                    portfolio.record(s, lg, pid, aid, qty, note=note or None)
-                except ValueError as e:
-                    st.error(T.RECORD_ERROR.format(e))
-    v = portfolio.balances(s, lg, pid)
-    c1, c2 = st.columns(2)
-    c1.metric(T.TOTAL_DIVINE, v["total_divine"], border=True)
-    c2.metric(T.TOTAL_EXALTED, v["total_exalted"], border=True)
-    st.caption(T.STATUS_NOTE)
-    _table(v["rows"])
 
 
 def alerts_page(s, lg):
@@ -365,9 +362,8 @@ def settings_page(s, lg):
              hide_index=True)
 
 
-PAGES = {T.MARKET: market_page, T.SCANNER: scanner, T.FORECAST: forecast, T.DEMAND: demand, T.ARBITRAGE: arbitrage,
-         T.BUILDS: build_tracker, T.PORTFOLIO: portfolios, T.ALERTS: alerts_page, T.HEALTH: health,
-         T.SETTINGS: settings_page}
+PAGES = {T.MARKET: market_page, T.LIVE: live_search, T.ARBITRAGE: arbitrage, T.BUILDS: build_tracker,
+         T.ALERTS: alerts_page, T.HEALTH: health, T.SETTINGS: settings_page}
 
 
 def kpis(s, lg):
@@ -376,7 +372,7 @@ def kpis(s, lg):
     last = s.scalar(select(func.max(SourceStatus.last_success)).where(
         (SourceStatus.league_id == lg) | SourceStatus.league_id.is_(None)))
     age = None if last is None else int((now - _utc(last)).total_seconds() // 60)
-    edges = sum(abs(r["edge_pct"]) > (r["spread_pct"] or float("inf")) for r in signals.arbitrage(s, lg))
+    edges = sum(not _verdict(r).startswith(":gray") for r in signals.arbitrage(s, lg))
     recent = sum(_utc(a["created_at"]) > now - timedelta(hours=24) for a in alerts.history(s, lg))
     c = st.columns(4)
     c[0].metric(T.KPI_AGE, "none" if age is None else f"{age} min", border=True, help=_when(last, now))

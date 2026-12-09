@@ -60,12 +60,12 @@ def test_default_league_preselected(leagues):
     assert app().selectbox(key="league").value == leagues[0]
 
 
-def test_selected_league_filters_market_scanner_and_cx(leagues):
+def test_selected_league_filters_market_live_and_cx(leagues):
     a, b = leagues
     prices = lambda at: " ".join(at.table[0].value[T.PRICE])  # noqa: E731
     assert "0.061" in prices(app(T.MARKET, a)) and "0.07 " not in prices(app(T.MARKET, a))
     assert "0.07 " in prices(app(T.MARKET, b))
-    assert set(app(T.SCANNER, b).table[0].value["value"]) == {0.07}
+    assert "0.07 " in " ".join(app(T.LIVE, b).table[0].value[T.PRICE])
     assert len(app(T.ARBITRAGE, a).table) > len(app(T.ARBITRAGE, b).table)
 
 
@@ -74,8 +74,9 @@ def test_kpi_strip_on_every_page(leagues):
     assert [m.label for m in at.metric[:4]] == [T.KPI_AGE, T.KPI_SPIKES, T.KPI_EDGES, T.KPI_ALERTS]
 
 
-def test_estimated_and_simulated_labels(leagues):
-    assert app(T.FORECAST).warning[0].value == T.ESTIMATED_NOTE
+def test_market_has_forecast_and_demand_columns(leagues):
+    cols = app(T.MARKET).table[0].value.columns
+    assert T.FORECAST_COL in cols and T.DEMAND_COL in cols
 
 
 def test_build_import_from_pasted_code(leagues):
@@ -83,17 +84,6 @@ def test_build_import_from_pasted_code(leagues):
     at.text_area[0].input(CODE)
     at.button[0].click().run()
     assert not at.exception and not at.error and at.table  # uniques listed, NO_PRICE for unpriced ones
-
-
-def test_portfolio_create_and_record_in_selected_league(leagues):
-    at = app(T.PORTFOLIO, leagues[0])
-    at.text_input[0].input("main")
-    at.button[0].click().run()
-    at.number_input[0].set_value(30.0)
-    at.button[1].click().run()
-    assert not at.exception and not at.error
-    assert set(at.table[0].value["quantity"]) == {30.0}
-    assert app(T.PORTFOLIO, leagues[1]).info[0].value == T.NO_PORTFOLIO  # league B has none
 
 
 def test_backup_button(leagues):
@@ -137,9 +127,9 @@ def test_market_listings_link_to_official_site_without_whispers(leagues, monkeyp
     from poe2_lightning import trade
     seen = []
 
-    def fake(client, league, name, unique=True, online=True):
-        seen.append((league, unique))
-        return dict(total=1, url="https://example.invalid/x", listings=[
+    def fake(client, league, name, unique=True, online=True, max_price=None, currency=None):
+        seen.append((league, unique, max_price, currency))
+        return dict(total=1, url="https://example.invalid/x", live="https://example.invalid/x/live", listings=[
             dict(price=1, currency="exalted", seller="S#0", indexed="t", whisper="@S hi")])
     monkeypatch.setattr(trade, "listings", fake)
     at = app(T.MARKET, leagues[0])
@@ -147,8 +137,11 @@ def test_market_listings_link_to_official_site_without_whispers(leagues, monkeyp
         chaos = s.query(Asset.id).filter(Asset.name == "chaos").scalar()
     at.selectbox(key="market_item").set_value(chaos).run()
     _by_label(at.button, T.LISTINGS_FIND).click().run()
-    assert not at.exception and seen == [("Forbidden Rites", False)]  # a currency asset is searched by type
-    assert not at.code and at.link_button[0].proto.url == "https://example.invalid/x"
+    (league, unique, cap, cur), = seen
+    assert not at.exception and (league, unique) == ("Forbidden Rites", False)  # a currency asset is searched by type
+    assert cap == pytest.approx(0.061 * 0.7, rel=0.01) and cur  # default ceiling: 70% of market
+    assert not at.code and [b.proto.url for b in at.link_button[:2]] == [
+        "https://example.invalid/x/live", "https://example.invalid/x"]
     assert "S#0" in str(at.table[-1].value)
 
 
@@ -162,9 +155,7 @@ def test_watchlist_form_saves_and_deletes(leagues):
     assert not at.exception and T.NO_WATCHES in [i.value for i in at.info]
 
 
-def test_score_history_job_feeds_scanner_chart(leagues):
-    at = app(T.SCANNER, leagues[0])
-    assert at.info[-1].value == T.NO_SCORES
+def test_score_history_job(leagues):
     from poe2_lightning import worker
     from poe2_lightning.models import OpportunityScore
     Session = make_session(make_engine(settings.db_url))
@@ -173,11 +164,18 @@ def test_score_history_job_feeds_scanner_chart(leagues):
     with Session() as s:
         rows = s.query(OpportunityScore).all()
         assert rows and {r.league_id for r in rows} <= set(leagues) and len({r.ts for r in rows}) == 2
-    at = app(T.SCANNER, leagues[0])
-    assert not [i for i in at.info if i.value == T.NO_SCORES] and at.get("plotly_chart")
 
 
 def test_price_format():
     from poe2_lightning.dashboard import _price
     assert [_price(v) for v in (11966.4, 19.83, 0.000842, 7.02e-05, None)] == [
         "11,966", "19.8", "0.000842", "0.0000702", ""]
+
+
+def test_verdict_flags_suspect_arbitrage():
+    from poe2_lightning.dashboard import _verdict
+    r = dict(base="exalted", edge_pct=6283722.1, spread_pct=0.0)
+    assert "Suspect" in _verdict(r)
+    assert "Suspect" in _verdict({**r, "edge_pct": 50, "spread_pct": None})
+    assert "No:" in _verdict({**r, "edge_pct": 5, "spread_pct": 8})
+    assert "Sell exalted" in _verdict({**r, "edge_pct": 12, "spread_pct": 8})

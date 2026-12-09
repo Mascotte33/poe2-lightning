@@ -1,7 +1,7 @@
 # Project Status — poe2-lightning
 
 - **Current phase:** v1.2.0 released (all phases done)
-- **Current task:** Tab consolidation (10 pages, KPI strip, demand spikes, official trade link) done on `develop` (unreleased)
+- **Current task:** Live search, Market forecast/demand columns, readable arbitrage done on `develop` (unreleased)
 - **Overall progress:** 100%
 - **Last update:** 2026-12-09
 
@@ -35,7 +35,7 @@ None
 - Trend detection, Opportunity Score 0–100 with confidence (lowered by stale/missing/estimated data), ESTIMATED linear forecast
 - PoB build import (pasted code, pobb.in, pastebin), build watch of a build's uniques, demand signals, same-league CX vs poe.ninja arbitrage, confidence indicators
 - League-scoped portfolio with manual entries, holdings valued in Divine (Exalted view) with STALE/ESTIMATED/UNPRICED flags
-- Streamlit dashboard (dark theme): top-bar league selector drives 10 pages — market, scanner, ESTIMATED forecast, demand (with sudden-rise spikes), arbitrage (incl. CX), build tracker, portfolio, alerts, system health (exact source times), settings; a KPI strip (newest data, spikes, edges, alerts) sits on every page
+- Streamlit dashboard (dark theme): top-bar league selector drives 7 pages — market (with ESTIMATED 24 h forecast and demand-spike columns), live search (pre-filtered official trade live-search links), arbitrage (plain verdict per pair, CX table folded), build tracker, alerts, system health (exact source times), settings; a KPI strip (newest data, spikes, edges, alerts) sits on every page
 - Background worker (APScheduler): leagues 6h, poe.ninja 1h, CX 1h, alerts 5 min, backup daily; one worker at a time (heartbeat lock, stale takeover after 3 min), crashed jobs contained, graceful stop; start_dashboard/start_worker/start_all.bat
 - Watchlists (per-league price thresholds, priority, cooldown) and alerts with dedupe, retry (3 attempts), history and delivery status (local/pending/delivered/failed); optional Discord webhook from `.env`, never shown or logged
 - Final testing: end-to-end test (migrations → worker jobs → all 14 pages), performance measurements, FINAL_TEST_REPORT.md

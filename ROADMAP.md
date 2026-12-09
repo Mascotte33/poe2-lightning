@@ -135,3 +135,10 @@ Depends on: all
 - [x] KPI strip on every page (newest data, demand spikes, arbitrage edges, alerts 24 h)
 - [x] Demand spikes (sudden rise vs 48 h baseline median)
 - [x] Market listings: official trade-site link, no copy-whisper
+
+## Unreleased — Live search and readability
+- [x] Live search page with price-capped official live-search links (replaces Scanner)
+- [x] Forecast and Demand columns in Market; Forecast, Demand and Portfolio pages removed
+- [x] Arbitrage table with plain verdicts; suspect pairs flagged
+- [ ] Verify the live-search URL and price-filter shape against the real trade site
+- [ ] Fix CX↔poe.ninja mapping behind the "suspect" arbitrage pairs

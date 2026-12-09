@@ -18,6 +18,15 @@ def test_listings_search_then_fetch():
                                   whisper=fixture("trade2_fetch.json")["result"][0]["listing"]["whisper"])]
 
 
+def test_max_price_filter_and_live_url():
+    c = FakeClient({"trade2/search/": {"id": "q1", "result": [], "total": 0}})
+    r = trade.listings(c, "L", "Voices", max_price=70, currency="divine")
+    assert c.bodies[0]["query"]["filters"] == {"trade_filters": {"filters": {"price": {"max": 70, "option": "divine"}}}}
+    assert r["live"] == r["url"] + "/live" and r["url"].endswith("/L/q1")
+    trade.listings(c, "L", "Voices")
+    assert "filters" not in c.bodies[1]["query"]
+
+
 def test_no_results_skips_fetch_and_bad_shape_raises():
     c = FakeClient({"trade2/search/": {"id": "q", "result": [], "total": 0}})
     assert trade.listings(c, "L", "Nothing", unique=False)["listings"] == [] and len(c.urls) == 1

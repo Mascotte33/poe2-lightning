@@ -13,13 +13,18 @@ SITE = "https://www.pathofexile.com/trade2/search/poe2/{}/{}"  # UNVERIFIED: the
 MAX_LISTINGS = 10  # trade2 fetch takes at most 10 ids per call
 
 
-def listings(client, league: str, name: str, unique: bool = True, online: bool = True) -> dict:
-    """Cheapest listings for an item in one league -> {total, url, listings: [...]}.
+def listings(client, league: str, name: str, unique: bool = True, online: bool = True,
+             max_price: float | None = None, currency: str | None = None) -> dict:
+    """Cheapest listings for an item in one league -> {total, url, live, listings: [...]}.
 
     trade2 matches uniques by `name` and everything else by base `type` (a `name` query for a non-unique is a 400).
+    `max_price` adds a price ceiling so the saved search (and its live view) only shows underpriced listings.
+    UNVERIFIED: the price-filter shape and the `/live` page are not in a recorded fixture.
     """
-    q = {"query": {"status": {"option": "online" if online else "any"}, "name" if unique else "type": name},
-         "sort": {"price": "asc"}}
+    q: dict = {"query": {"status": {"option": "online" if online else "any"}, "name" if unique else "type": name},
+               "sort": {"price": "asc"}}
+    if max_price is not None:
+        q["query"]["filters"] = {"trade_filters": {"filters": {"price": {"max": max_price, "option": currency}}}}
     try:
         r = client.get_json(SEARCH.format(quote(league)), q)
         ids, rows = r.get("result", [])[:MAX_LISTINGS], []
@@ -29,6 +34,7 @@ def listings(client, league: str, name: str, unique: bool = True, online: bool =
             lst, price = x["listing"], x["listing"].get("price") or {}
             rows.append(dict(price=price.get("amount"), currency=price.get("currency"),
                              seller=lst["account"]["name"], indexed=lst["indexed"], whisper=lst.get("whisper", "")))
-        return dict(total=r.get("total", 0), url=SITE.format(quote(league), r["id"]), listings=rows)
+        url = SITE.format(quote(league), r["id"])
+        return dict(total=r.get("total", 0), url=url, live=url + "/live", listings=rows)
     except (KeyError, TypeError) as e:
         raise SourceError(f"unexpected trade2 response: {e!r}") from e

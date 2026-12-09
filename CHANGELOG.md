@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased] — 2026-12-09 — Live search, forecast/demand columns, readable arbitrage
+- **Files:** poe2_lightning/dashboard.py, market.py, trade.py, ui_strings.py; tests/test_dashboard.py, test_trade.py.
+- **Changes:**
+  - New **Live search** page (replaces Scanner): pick a category and a "buy below" % of market price. It lists the top-scored items with a buy-at price, and a picked item gets two buttons: open the official trade **live search** with that price cap, or open a normal search.
+  - Market items get the same "max price" field and live-search button.
+  - Market table: new **Forecast (24 h)** column (ESTIMATED; grey "weak" when confidence < 0.3) and **Demand** column (▲ % for a sudden price rise).
+  - Arbitrage: one row per pair with CX rate, poe.ninja rate, gap, CX spread, volume and a plain verdict ("Sell X on CX", "No: gap smaller than the CX spread", "Suspect data: thin or mismatched pair"). Raw CX analysis sits in a folded section. Suspect rows (0% spread or a gap above 100%) are not counted as edges.
+  - Removed pages: Scanner, Forecast, Demand (both now Market columns), Portfolio (cannot connect to the game; tables and migration kept).
+- **Tests executed:** full suite; new tests for the forecast/demand columns, live-search price cap and links, and the arbitrage verdict. Agent-API walk on the real DB.
+- **Test results:** 146 passed.
+
 ## [Unreleased] — 2026-12-09 — Tab consolidation and readability
 - **Files:** poe2_lightning/dashboard.py, signals.py, tuning.py, ui_strings.py, paper.py (removed); tests/test_dashboard.py, test_e2e.py, test_phase6.py, test_phase7.py.
 - **Changes:**
