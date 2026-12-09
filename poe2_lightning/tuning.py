@@ -7,7 +7,7 @@ import json
 
 from sqlalchemy import select
 
-from poe2_lightning import analytics, paper, signals
+from poe2_lightning import analytics, signals
 from poe2_lightning.config import settings
 from poe2_lightning.models import DataSource
 
@@ -15,8 +15,7 @@ from poe2_lightning.models import DataSource
 TARGETS = {
     "arbitrage WIDE_SPREAD_PCT": (vars(signals), "WIDE_SPREAD_PCT"),
     "arbitrage LOW_VOLUME": (vars(signals), "LOW_VOLUME"),
-    "paper SPREAD_PCT (ESTIMATED)": (vars(paper), "SPREAD_PCT"),
-    "paper SLIPPAGE_PCT (ESTIMATED)": (vars(paper), "SLIPPAGE_PCT"),
+    "demand SPIKE_PCT": (vars(signals), "SPIKE_PCT"),
     "score LIQUID_VOLUME": (vars(analytics), "LIQUID_VOLUME"),
     "score LIQUID_LISTINGS": (vars(analytics), "LIQUID_LISTINGS"),
     **{f"score freshness factor {k}": (analytics.FRESHNESS_FACTOR, k) for k in analytics.FRESHNESS_FACTOR},

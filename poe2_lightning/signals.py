@@ -6,18 +6,20 @@ same league's rows (cross-league price differences are not arbitrage). Signals a
 """
 
 from datetime import UTC, datetime, timedelta
+from statistics import median
 
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from poe2_lightning import analytics, market
-from poe2_lightning.ingest import FRESH, STALE, UNAVAILABLE, read_status, source_freshness
+from poe2_lightning.ingest import FRESH, STALE, UNAVAILABLE, _utc, read_status, source_freshness
 from poe2_lightning.leagues import league_select
 from poe2_lightning.models import Asset, PriceHistory
 from poe2_lightning.scout import UNIQUE_TYPES
 
 # ponytail: fixed thresholds for every pair; per-currency calibration if they misflag
 WIDE_SPREAD_PCT = 10.0  # CX (high-low)/low above this -> WIDE_SPREAD
+SPIKE_PCT = 20.0        # demand_spikes: latest price this % above its own baseline median
 LOW_VOLUME = 10.0       # CX units of base traded in the window below this -> LOW_VOLUME
 # CX metadata path -> poe.ninja exchange id. Evidence: ninja item `image` file name == CX path basename
 # (tests/fixtures/ninja_exchange_currency.json). Verified seed; cx_to_ninja adds the pairs collected data shows.
@@ -78,6 +80,28 @@ def demand_signals(session: Session, league_id: int, category: str | None = None
             if (r := _demand_row(session, cache, a, obs, league_id, now))["demand"]]
     rows.sort(key=lambda d: (-d["confidence"], -d["price_trend"]["pct_per_day"], d["name"], d["asset_id"]))
     return rows[offset:offset + limit]
+
+
+def demand_spikes(session: Session, league_id: int, recent_hours: int = 6, baseline_hours: int = 48,
+                  now: datetime | None = None) -> list[dict]:
+    """Assets whose latest price jumped >= SPIKE_PCT over their own baseline median (points older than
+    `recent_hours`, within `baseline_hours`). Sudden-demand check; needs >= 3 baseline points per asset."""
+    now = now or datetime.now(UTC)
+    cut, out = now - timedelta(hours=recent_hours), []
+    for a, obs in market._series_by_asset(session, league_id, None, now - timedelta(hours=baseline_hours)).items():
+        base = [p for p, _ in obs if _utc(p.ts) < cut]
+        last = obs[-1][0]
+        if len(base) < 3 or _utc(last.ts) < cut:
+            continue
+        med = median(p.value for p in base)
+        if not med or (pct := (last.value - med) / med * 100) < SPIKE_PCT:
+            continue
+        lc = median(p.listing_count for p in base if p.listing_count is not None) if any(
+            p.listing_count is not None for p in base) else None
+        out.append(dict(asset_id=a.id, name=a.name, category=a.category, league_id=league_id, value=last.value,
+                        baseline=med, change_pct=round(pct, 1), reference_currency=last.reference_currency,
+                        listings=last.listing_count, baseline_listings=lc, ts=last.ts))
+    return sorted(out, key=lambda d: -d["change_pct"])
 
 
 def build_watch(session: Session, league_id: int, build: dict, hours: int = 48,

@@ -129,3 +129,9 @@ Depends on: all
 - [x] Market page: category sidebar with icons, item table with sparklines and 7d change, row → chart + listings
 - [x] Unique prices + icons from poe2scout (every league it covers)
 - [x] Past leagues from poe.ninja as historical data
+
+## Unreleased — Tab consolidation and readability
+- [x] 10 pages; Snapshot, Price history, Paper trading, League comparison removed; CX into Arbitrage; Overview into System health
+- [x] KPI strip on every page (newest data, demand spikes, arbitrage edges, alerts 24 h)
+- [x] Demand spikes (sudden rise vs 48 h baseline median)
+- [x] Market listings: official trade-site link, no copy-whisper

@@ -11,7 +11,7 @@ from poe2_lightning.config import settings
 from poe2_lightning.dashboard import PAGES
 from poe2_lightning.db import make_engine, make_session
 from poe2_lightning.leagues import default_league, fetch_leagues
-from poe2_lightning.models import Base, League
+from poe2_lightning.models import Asset, Base, League
 
 APP = str(FIX.parent.parent / "poe2_lightning" / "dashboard.py")
 NOW = datetime.now(UTC).replace(minute=0, second=0, microsecond=0)
@@ -40,7 +40,7 @@ def app(page=None, league=None):
     if league is not None:
         at.selectbox(key="league").set_value(league).run()
     if page is not None:
-        at.radio(key="nav").set_value(page).run()
+        at.segmented_control(key="nav").set_value(page).run()
     assert not at.exception, [e.message for e in at.exception]
     return at
 
@@ -60,23 +60,22 @@ def test_default_league_preselected(leagues):
     assert app().selectbox(key="league").value == leagues[0]
 
 
-def test_selected_league_filters_snapshot(leagues):
+def test_selected_league_filters_market_scanner_and_cx(leagues):
     a, b = leagues
-    values = lambda at: set(at.table[0].value["value"])  # noqa: E731
-    assert 0.061 in values(app(T.SNAPSHOT, a)) and 0.07 not in values(app(T.SNAPSHOT, a))
-    assert values(app(T.SNAPSHOT, b)) == {0.07}
-
-
-def test_selected_league_filters_history_and_scanner(leagues):
-    a, b = leagues
-    assert len(app(T.HISTORY, a).table[0].value) == 12 and len(app(T.HISTORY, b).table[0].value) == 1
+    prices = lambda at: " ".join(at.table[0].value[T.PRICE])  # noqa: E731
+    assert "0.061" in prices(app(T.MARKET, a)) and "0.07 " not in prices(app(T.MARKET, a))
+    assert "0.07 " in prices(app(T.MARKET, b))
     assert set(app(T.SCANNER, b).table[0].value["value"]) == {0.07}
-    assert not app(T.CX, b).table and len(app(T.CX, a).table[0].value) == 1
+    assert len(app(T.ARBITRAGE, a).table) > len(app(T.ARBITRAGE, b).table)
+
+
+def test_kpi_strip_on_every_page(leagues):
+    at = app()
+    assert [m.label for m in at.metric[:4]] == [T.KPI_AGE, T.KPI_SPIKES, T.KPI_EDGES, T.KPI_ALERTS]
 
 
 def test_estimated_and_simulated_labels(leagues):
     assert app(T.FORECAST).warning[0].value == T.ESTIMATED_NOTE
-    assert app(T.PAPER).warning[0].value == T.SIMULATED_NOTE
 
 
 def test_build_import_from_pasted_code(leagues):
@@ -95,12 +94,6 @@ def test_portfolio_create_and_record_in_selected_league(leagues):
     assert not at.exception and not at.error
     assert set(at.table[0].value["quantity"]) == {30.0}
     assert app(T.PORTFOLIO, leagues[1]).info[0].value == T.NO_PORTFOLIO  # league B has none
-
-
-def test_paper_run_lists_session(leagues):
-    at = app(T.PAPER, leagues[0])
-    at.button[0].click().run()
-    assert not at.exception and at.selectbox(key=None) is not None and T.SESSIONS in [h.value for h in at.subheader]
 
 
 def test_backup_button(leagues):
@@ -140,20 +133,23 @@ def test_restore_from_health_page(leagues):
     assert at.selectbox(key="league").value == leagues[0]  # restored DB still serves the leagues
 
 
-def test_history_live_listings_show_whispers(leagues, monkeypatch):
+def test_market_listings_link_to_official_site_without_whispers(leagues, monkeypatch):
     from poe2_lightning import trade
     seen = []
-    w = "@SellerChar Hi, I would like to buy your chaos listed for 1 exalted"
 
     def fake(client, league, name, unique=True, online=True):
         seen.append((league, unique))
         return dict(total=1, url="https://example.invalid/x", listings=[
-            dict(price=1, currency="exalted", seller="S#0", indexed="t", whisper=w)])
+            dict(price=1, currency="exalted", seller="S#0", indexed="t", whisper="@S hi")])
     monkeypatch.setattr(trade, "listings", fake)
-    at = app(T.HISTORY, leagues[0])
+    at = app(T.MARKET, leagues[0])
+    with make_session(make_engine(settings.db_url))() as s:
+        chaos = s.query(Asset.id).filter(Asset.name == "chaos").scalar()
+    at.selectbox(key="market_item").set_value(chaos).run()
     _by_label(at.button, T.LISTINGS_FIND).click().run()
     assert not at.exception and seen == [("Forbidden Rites", False)]  # a currency asset is searched by type
-    assert [c.value for c in at.code] == [w]
+    assert not at.code and at.link_button[0].proto.url == "https://example.invalid/x"
+    assert "S#0" in str(at.table[-1].value)
 
 
 def test_watchlist_form_saves_and_deletes(leagues):

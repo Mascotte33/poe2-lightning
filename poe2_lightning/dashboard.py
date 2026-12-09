@@ -4,6 +4,7 @@ Read-mostly view over the existing read functions. Every league-dependent page r
 No trade execution or automation (D-001).
 """
 import base64
+from datetime import UTC, datetime, timedelta
 import re
 from pathlib import Path
 from urllib.parse import quote
@@ -12,15 +13,14 @@ import plotly.express as px
 import streamlit as st
 from sqlalchemy import func, inspect, select
 
-from poe2_lightning import alerts, builds, db, market, paper, portfolio, signals, trade, tuning, worker
+from poe2_lightning import alerts, builds, db, market, portfolio, signals, trade, tuning, worker
 from poe2_lightning import ui_strings as T
-from poe2_lightning.analytics import MIN_POINTS
 from poe2_lightning.config import settings
 from poe2_lightning.http import Client, SourceError
-from poe2_lightning.ingest import SOURCES, source_freshness
+from poe2_lightning.ingest import SOURCES, _utc, source_freshness
 from poe2_lightning.leagues import default_league, league_select
 from poe2_lightning.log import setup_logging
-from poe2_lightning.models import (Asset, DataSource, League, LeagueStatus, OpportunityScore, PaperTradingSession, Portfolio,
+from poe2_lightning.models import (Asset, DataSource, League, LeagueStatus, OpportunityScore, Portfolio,
                                    SourceStatus)
 
 PAGE_SIZE = 50
@@ -32,12 +32,8 @@ header[data-testid="stHeader"] {display: none}
 h1 {font-size: 1.5rem !important; padding: .4rem 0 !important}
 .brand {font-size: 1.35rem; font-weight: 700; letter-spacing: .02em; color: #f2c14e; padding-top: .35rem}
 .brand span {color: #8a8f98; font-weight: 400; font-size: .85rem; margin-left: .6rem}
-div.st-key-nav div[role="radiogroup"] {gap: .15rem; flex-wrap: wrap; border-bottom: 1px solid #2a2e36;
-  padding-bottom: .4rem}
-div.st-key-nav label[data-testid="stRadioOption"] {padding: .25rem .7rem; border-radius: 6px; margin: 0}
-div.st-key-nav label[data-selected="true"], div.st-key-market_cat label[data-selected="true"] {background: #23262e}
-div.st-key-nav label[data-selected="true"] p, div.st-key-market_cat label[data-selected="true"] p {color: #f2c14e}
-div.st-key-nav label[data-testid="stRadioOption"] > div > div:first-child,
+div.st-key-market_cat label[data-selected="true"] {background: #23262e}
+div.st-key-market_cat label[data-selected="true"] p {color: #f2c14e}
 div.st-key-market_cat label[data-testid="stRadioOption"] > div > div:first-child {display: none}
 div.st-key-market_cat label[data-testid="stRadioOption"] {padding: .3rem .5rem; border-radius: 6px; width: 100%;
   margin: 0}
@@ -112,8 +108,18 @@ def _num(v, fmt):
     return "" if v is None else format(v, fmt)
 
 
+def _when(dt, now=None):
+    """Exact time plus age: 2026-12-09 14:05 UTC · 12 min ago."""
+    if dt is None:
+        return "never"
+    dt = _utc(dt)
+    m = int(((now or datetime.now(UTC)) - dt).total_seconds() // 60)
+    age = f"{m} min ago" if m < 120 else f"{m // 60} h ago" if m < 2880 else f"{m // 1440} d ago"
+    return f"{dt:%Y-%m-%d %H:%M} UTC \u00b7 {age}"
+
+
 def market_page(s, lg):
-    cats = [c for c in market.CATEGORY_SOURCE if c != "cx"]  # CX pairs have their own page and no item art
+    cats = [c for c in market.CATEGORY_SOURCE if c != "cx"]  # CX pairs live under Arbitrage and have no item art
     icons = dict(s.execute(select(Asset.category, func.min(Asset.icon_url)).where(Asset.icon_url.is_not(None))
                            .group_by(Asset.category)).all())
     cat = st.sidebar.radio(T.CATEGORY, cats, key="market_cat", format_func=lambda c: (
@@ -154,32 +160,6 @@ def market_page(s, lg):
         listings(s, lg, r["asset_id"])
 
 
-def overview(s, lg):
-    st.subheader(T.FRESHNESS)
-    st.table([dict(source=n, scope="all leagues" if n in GLOBAL_SOURCES else "this league",
-                   freshness=source_freshness(s, n, None if n in GLOBAL_SOURCES else lg)) for n in SOURCES],
-             hide_index=True)
-    st.subheader(T.CATALOG)
-    st.table(market.categories(s), hide_index=True)
-
-
-def snapshot(s, lg):
-    st.caption(T.STATUS_NOTE)
-    _table(market.market_snapshot(s, lg, _category("snap_cat"), **_paging("snap_page")))
-
-
-def history(s, lg):
-    aid = _asset(s, lg, "hist_asset")
-    if aid is None:
-        return st.info(T.NO_DATA)
-    rows = market.price_history(s, lg, aid, limit=market.MAX_PAGE)
-    st.plotly_chart(px.line(x=[r["ts"] for r in rows], y=[r["value"] for r in rows],
-                            labels=dict(x="time", y=rows[0]["reference_currency"])))
-    st.caption(T.STATUS_NOTE)
-    _table(rows)
-    listings(s, lg, aid)
-
-
 def listings(s, lg, aid):
     st.subheader(T.LISTINGS)
     st.caption(T.LISTINGS_NOTE)
@@ -190,18 +170,15 @@ def listings(s, lg, aid):
         r = trade.listings(Client(), s.get(League, lg).name, a.name, a.category.startswith("Unique"))
     except SourceError as e:
         return st.error(f"{T.LISTINGS_ERROR} {e}")
-    st.markdown(T.LISTINGS_TOTAL.format(r["total"], r["url"]))
-    for x in r["listings"]:
-        st.write(f'{x["price"]} {x["currency"]} · {x["seller"]} · listed {x["indexed"]}')
-        st.code(x["whisper"], language=None)  # the code block's copy button is the copy-whisper
-
-
-def exchange(s, lg):
-    st.caption(T.STATUS_NOTE)
-    _table(market.currency_analysis(s, lg, st.number_input(T.HOURS, 1, 720, 24), **_paging("cx_page")))
+    st.link_button(T.OPEN_TRADE.format(r["total"]), r["url"], icon=":material/open_in_new:", type="primary")
+    if r["listings"]:
+        st.table([{T.PRICE: f'{x["price"]} {x["currency"]}', T.SELLER: x["seller"], T.LISTED: x["indexed"]}
+                  for x in r["listings"]], hide_index=True,
+                 alt=f'Cheapest {len(r["listings"])} online listings: price, seller, listed time')
 
 
 def scanner(s, lg):
+    st.caption(T.SCANNER_NOTE)
     _table(market.scan(s, lg, _category("scan_cat"), **_paging("scan_page")))
     st.subheader(T.SCORE_HISTORY)
     aid = _asset(s, lg, "score_asset")
@@ -220,16 +197,33 @@ def forecast(s, lg):
     f = market.forecast(s, lg, aid, st.number_input(T.HORIZON, 1, 168, 24))
     if f is None:
         return st.info(T.NO_FORECAST)
-    st.json(f)
+    c1, c2 = st.columns(2)
+    c1.metric(T.FC_VALUE.format(f["horizon_h"]), _price(f["value"]), border=True)
+    c2.metric(T.FC_CONFIDENCE, f'{f["confidence"]:.0%}', border=True, help=T.FC_CONFIDENCE_HELP)
 
 
 def demand(s, lg):
+    st.subheader(T.SPIKES)
+    st.caption(T.SPIKES_NOTE.format(signals.SPIKE_PCT))
+    spikes = signals.demand_spikes(s, lg)
+    if spikes:
+        st.table([{T.ITEM: d["name"], T.CHANGE: f':green[{d["change_pct"]:+.1f}%]',
+                   T.PRICE: f'{_price(d["value"])} {d["reference_currency"]}',
+                   T.BASELINE: f'{_price(d["baseline"])} {d["reference_currency"]}',
+                   T.LISTINGS_COL: _num(d["listings"], ",.0f"), T.SEEN: _when(d["ts"])} for d in spikes],
+                 hide_index=True, alt=f"{len(spikes)} items whose price jumped over their 48-hour median")
+    else:
+        st.info(T.NO_SPIKES)
+    st.subheader(T.DEMAND_ALL)
     _table(signals.demand_signals(s, lg, _category("dem_cat"), **_paging("dem_page")))
 
 
 def arbitrage(s, lg):
     st.caption(T.ARB_NOTE)
     _table(signals.arbitrage(s, lg))
+    st.subheader(T.CX)
+    st.caption(T.STATUS_NOTE)
+    _table(market.currency_analysis(s, lg, st.number_input(T.HOURS, 1, 720, 24), **_paging("cx_page")))
 
 
 def build_tracker(s, lg):
@@ -264,43 +258,10 @@ def portfolios(s, lg):
                     st.error(T.RECORD_ERROR.format(e))
     v = portfolio.balances(s, lg, pid)
     c1, c2 = st.columns(2)
-    c1.metric(T.TOTAL_DIVINE, v["total_divine"])
-    c2.metric(T.TOTAL_EXALTED, v["total_exalted"])
+    c1.metric(T.TOTAL_DIVINE, v["total_divine"], border=True)
+    c2.metric(T.TOTAL_EXALTED, v["total_exalted"], border=True)
     st.caption(T.STATUS_NOTE)
     _table(v["rows"])
-
-
-def paper_trading(s, lg):
-    st.warning(T.SIMULATED_NOTE)
-    aid = _asset(s, lg, "pp_asset")
-    if aid is not None:
-        start = st.number_input(T.STARTING, 1.0, value=100.0)
-        window = st.number_input(T.WINDOW, MIN_POINTS, 168, 6)
-        if st.button(T.RUN):
-            r = paper.run_paper(s, lg, aid, "trend", start, int(window),
-                                spread_pct=paper.SPREAD_PCT, slippage_pct=paper.SLIPPAGE_PCT)
-            st.subheader(T.PERFORMANCE)
-            st.json(r["performance"])
-            _table(r["trades"])
-    runs = {p.id: f"#{p.id} {p.name} {p.created_at:%Y-%m-%d %H:%M}"
-            for p in s.scalars(league_select(PaperTradingSession, lg))}
-    if runs:
-        st.subheader(T.SESSIONS)
-        sid = st.selectbox(T.SESSION_PICK, list(runs), format_func=runs.get)
-        b = paper.paper_balances(s, lg, sid)
-        st.json({k: v for k, v in b.items() if k != "rows"})
-        _table(b["rows"])
-
-
-def compare(s, _lg):
-    st.info(T.COMPARE_NOTE)
-    assets = dict(s.execute(select(Asset.id, Asset.name).order_by(Asset.name)).all())
-    if not assets:
-        return st.info(T.NO_DATA)
-    aid = st.selectbox(T.ASSET, list(assets), format_func=assets.get, key="cmp_asset")
-    rows = [dict(league=lg.name, **(market.price_history(s, lg.id, aid, limit=1) or [{}])[0])
-            for lg in s.scalars(select(League).order_by(League.id))]
-    _table(rows)
 
 
 def alerts_page(s, lg):
@@ -311,21 +272,26 @@ def alerts_page(s, lg):
     _table(rows)
 
 
-def health(s, _lg):
+def health(s, lg):
     w = worker.worker_state(s)
     backups = sorted(Path(settings.backup_dir).glob("*.db"), key=lambda f: f.stat().st_mtime)
     c1, c2 = st.columns(2)
-    c1.metric(T.WORKER, w["state"], help=T.WORKER_NOTE)
-    c2.metric(T.LATEST_BACKUP, backups[-1].name if backups else "none")
+    c1.metric(T.WORKER, w["state"], help=T.WORKER_NOTE, border=True)
+    c2.metric(T.LATEST_BACKUP, backups[-1].name if backups else "none", border=True)
     if "pid" in w:
         st.caption(f"pid {w['pid']}, started {w['started_at']}, last heartbeat {w['last_beat']}")
     st.caption(T.HEALTH_NOTE)
     q = (select(SourceStatus, DataSource.name, League.name).join(DataSource, DataSource.id == SourceStatus.source_id)
          .outerjoin(League, League.id == SourceStatus.league_id).order_by(DataSource.name, League.name))
-    _table([dict(source=src, league=lg or "all leagues", last_attempt=st_.last_attempt,
-                 last_success=st_.last_success, consecutive_failures=st_.consecutive_failures,
-                 rate_limited_until=st_.rate_limited_until, last_error=st_.last_error)
-            for st_, src, lg in s.execute(q)])
+    now = datetime.now(UTC)
+    _table([dict(source=src, league=name or "all leagues",
+                 state=source_freshness(s, src, None if src in GLOBAL_SOURCES else lg, now) if src in SOURCES else "",
+                 last_success=_when(st_.last_success, now), last_attempt=_when(st_.last_attempt, now),
+                 failures=st_.consecutive_failures, rate_limited_until=st_.rate_limited_until,
+                 last_error=st_.last_error)
+            for st_, src, name in s.execute(q)])
+    st.subheader(T.CATALOG)
+    st.table(market.categories(s), hide_index=True, alt="Asset count per category across all leagues")
     if backups:
         restore(s, w, backups)
 
@@ -399,10 +365,24 @@ def settings_page(s, lg):
              hide_index=True)
 
 
-PAGES = {T.MARKET: market_page, T.OVERVIEW: overview, T.SNAPSHOT: snapshot, T.HISTORY: history, T.CX: exchange, T.SCANNER: scanner,
-         T.FORECAST: forecast, T.DEMAND: demand, T.ARBITRAGE: arbitrage, T.BUILDS: build_tracker,
-         T.PORTFOLIO: portfolios, T.PAPER: paper_trading, T.COMPARE: compare, T.ALERTS: alerts_page, T.HEALTH: health,
+PAGES = {T.MARKET: market_page, T.SCANNER: scanner, T.FORECAST: forecast, T.DEMAND: demand, T.ARBITRAGE: arbitrage,
+         T.BUILDS: build_tracker, T.PORTFOLIO: portfolios, T.ALERTS: alerts_page, T.HEALTH: health,
          T.SETTINGS: settings_page}
+
+
+def kpis(s, lg):
+    """One-glance strip: is the data current, and is there anything to act on? Each card names the page to open."""
+    now = datetime.now(UTC)
+    last = s.scalar(select(func.max(SourceStatus.last_success)).where(
+        (SourceStatus.league_id == lg) | SourceStatus.league_id.is_(None)))
+    age = None if last is None else int((now - _utc(last)).total_seconds() // 60)
+    edges = sum(abs(r["edge_pct"]) > (r["spread_pct"] or float("inf")) for r in signals.arbitrage(s, lg))
+    recent = sum(_utc(a["created_at"]) > now - timedelta(hours=24) for a in alerts.history(s, lg))
+    c = st.columns(4)
+    c[0].metric(T.KPI_AGE, "none" if age is None else f"{age} min", border=True, help=_when(last, now))
+    c[1].metric(T.KPI_SPIKES, len(signals.demand_spikes(s, lg, now=now)), border=True, help=T.KPI_SPIKES_HELP)
+    c[2].metric(T.KPI_EDGES, edges, border=True, help=T.KPI_EDGES_HELP)
+    c[3].metric(T.KPI_ALERTS, recent, border=True, help=T.KPI_ALERTS_HELP)
 
 
 def main():
@@ -424,7 +404,9 @@ def main():
         brand.markdown(f'<div class="brand">\u26a1 {T.TITLE}<span>{T.TAGLINE}</span></div>', unsafe_allow_html=True)
         lg = pick.selectbox(T.LEAGUE, ids, index=ids.index(dflt.id) if dflt else 0, format_func=leagues.get,
                             key="league", label_visibility="collapsed")
-        page = st.radio(T.PAGE_SELECT, list(PAGES), horizontal=True, key="nav", label_visibility="collapsed")
+        kpis(s, lg)
+        page = st.segmented_control(T.PAGE_SELECT, list(PAGES), default=T.MARKET, key="nav",
+                                    label_visibility="collapsed") or T.MARKET
         st.title(f"{page} · {leagues[lg]}")
         PAGES[page](s, lg)
 

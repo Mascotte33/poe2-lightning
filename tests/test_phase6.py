@@ -174,3 +174,12 @@ def test_confidence_caps():
     assert signals.confidence(0.9, FRESH, False, []) == dict(confidence=0.9, flags=[])
     assert signals.confidence(0.9, FRESH, True, []) == dict(confidence=0.5, flags=["ESTIMATED"])
     assert signals.confidence(1.0, UNAVAILABLE, False, [])["confidence"] == 0.25
+
+
+def test_demand_spikes_flags_jump_over_baseline_median_only(session):
+    a = league(session).id
+    for h, v in ((30, 10), (20, 10), (10, 10), (1, 13)):  # median 10, latest 13 -> +30%
+        seed_ninja(session, a, "chaos", v, ts=NOW - timedelta(hours=h))
+        seed_ninja(session, a, "exalted", 1, ts=NOW - timedelta(hours=h))  # flat: not a spike
+    spikes = signals.demand_spikes(session, a, now=NOW)
+    assert [(d["name"], d["change_pct"], d["league_id"]) for d in spikes] == [("chaos", 30.0, a)]

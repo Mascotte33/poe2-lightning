@@ -1,4 +1,4 @@
-"""Phase 7 on temp DBs: manual portfolio, Divine/Exalted valuation, paper trading (look-ahead, P&L), league isolation."""
+"""Phase 7 on temp DBs: manual portfolio, Divine/Exalted valuation, league isolation (paper tables kept in schema)."""
 from datetime import UTC, datetime, timedelta
 
 import pytest
@@ -7,14 +7,13 @@ from sqlalchemy.exc import IntegrityError
 from test_collectors import _isolated_dirs, league, session  # noqa: F401
 from test_phase6 import CX, seed_cx, seed_ninja
 
-from poe2_lightning import paper, portfolio
+from poe2_lightning import portfolio
 from poe2_lightning.ingest import STALE, asset_ids
 from poe2_lightning.leagues import league_select
 from poe2_lightning.models import (League, PaperTradingSession, Portfolio, PortfolioBalance, SimulatedTransaction,
                                    Transaction)
 
 NOW = datetime(2026, 12, 3, 11, 30, tzinfo=UTC)
-T0 = datetime(2026, 12, 1, tzinfo=UTC)
 
 
 def two_leagues(s):
@@ -66,66 +65,6 @@ def test_non_divine_reference_converts_through_divine_line(session):
     assert set(rates["flags"]) == {"ESTIMATED", "NO_EXALTED_RATE"}
 
 
-# --- paper trading ---
-
-def ramp(prices):
-    return [(T0 + timedelta(hours=i), p) for i, p in enumerate(prices)]
-
-
-def test_no_look_ahead():
-    seen = []
-
-    def spy(history):
-        seen.append(history[-1][0])
-        return paper.BUY if len(history) == 2 else paper.SELL if len(history) == 4 else None
-    base = ramp([10, 10, 11, 12, 12, 9])
-    r1 = paper.simulate(base, spy, 100)
-    assert seen == [t for t, _ in base[:-1]]  # one call per point, each sees only up to its own point
-    # changing a future price can't change an earlier decision; fills land on the NEXT point's price
-    r2 = paper.simulate(base[:4] + [(base[4][0], 50), base[5]], paper.trend_strategy(3), 100)
-    r3 = paper.simulate(base[:4] + [(base[4][0], 1), base[5]], paper.trend_strategy(3), 100)
-    early = lambda r: [t for t in r["trades"] if t["ts"] <= base[3][0]]  # noqa: E731
-    assert early(r2) == early(r3)
-    assert r1["trades"][0]["ts"] == base[2][0] and r1["trades"][1]["ts"] == base[4][0]
-
-
-def test_pnl_arithmetic_with_costs():
-    buy_then_sell = lambda h: paper.BUY if len(h) == 1 else paper.SELL if len(h) == 2 else None  # noqa: E731
-    r = paper.simulate(ramp([10, 10, 12, 12]), buy_then_sell, 100, spread_pct=2.0, slippage_pct=1.0)
-    buy, sell = r["trades"]
-    assert buy["price_divine"] == pytest.approx(10.2) and buy["quantity"] == pytest.approx(100 / 10.2)
-    assert sell["price_divine"] == pytest.approx(11.76) and r["round_trips"][0] == pytest.approx(100 / 10.2 * 11.76 - 100)
-    assert buy["cost_divine"] == pytest.approx(100 / 10.2 * 0.2) and r["equity"][-1][1] == pytest.approx(115.294117647)
-    perf = paper.performance(r["equity"], r["round_trips"])
-    assert perf["return_pct"] == pytest.approx(15.2941, abs=1e-3) and perf["win_rate"] == 1.0
-    assert perf["unvalidated"]  # 1 trade, 4 points
-
-
-def test_drawdown_and_win_rate():
-    eq = ramp([100, 120, 90, 130, 104])
-    p = paper.performance(eq, [5, -1, 2, 3, -4])
-    assert p["max_drawdown_pct"] == pytest.approx(25.0) and p["win_rate"] == 0.6 and p["return_pct"] == 4.0
-    assert p["unvalidated"]  # 5 points < a day
-    assert paper.performance([], [])["unvalidated"]
-
-
-def test_run_paper_stores_simulated_fills_and_balances(session):
-    a = league(session).id
-    seed_ninja(session, a, "exalted", 0.0025)
-    aid = asset_ids(session, {"ninja:chaos": ("chaos", "Currency", None)})["ninja:chaos"]
-    for i, p in enumerate([1, 1.1, 1.2, 1.3, 1.4, 1.2, 1.0, 0.8, 0.7]):
-        seed_ninja(session, a, "chaos", p, ts=T0 + timedelta(hours=i))
-    seed_ninja(session, a, "chaos", 99, ts=NOW + timedelta(hours=1))  # after `now`: must be ignored
-    r = paper.run_paper(session, a, aid, "trend", 100, window=3, now=NOW)
-    assert r["quality_status"] == "SIMULATED" and r["cost_status"] == "ESTIMATED"
-    assert [t["side"] for t in r["trades"]] == ["BUY", "SELL"]
-    rows = session.scalars(league_select(SimulatedTransaction, a)).all()
-    assert len(rows) == 2 and all(t.quality_status == "SIMULATED" for t in rows)
-    b = paper.paper_balances(session, a, r["session_id"], NOW)
-    assert b["quality_status"] == "SIMULATED" and b["rows"] == []
-    assert b["equity_divine"] == pytest.approx(b["cash_divine"]) and b["equity_exalted"] == pytest.approx(b["cash_divine"] * 400)
-
-
 # --- league isolation ---
 
 def test_new_tables_are_league_isolated(session):
@@ -153,8 +92,6 @@ def test_new_tables_are_league_isolated(session):
     with pytest.raises(IntegrityError):
         session.commit()
     session.rollback()
-    with pytest.raises(ValueError):
-        paper.paper_balances(session, b, ps.id, NOW)
 
 
 def test_paper_rows_must_be_simulated(session):

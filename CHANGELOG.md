@@ -1,5 +1,16 @@
 # Changelog
 
+## [Unreleased] — 2026-12-09 — Tab consolidation and readability
+- **Files:** poe2_lightning/dashboard.py, signals.py, tuning.py, ui_strings.py, paper.py (removed); tests/test_dashboard.py, test_e2e.py, test_phase6.py, test_phase7.py.
+- **Changes:**
+  - 10 pages instead of 14, with navigation as a segmented control. Snapshot, Price history, Paper trading and League comparison are removed. Currency Exchange is merged into Arbitrage, and Overview into System health, which shows exact source times ("2026-12-09 14:03 UTC · 41 min ago") instead of FRESH.
+  - KPI strip on every page: newest data, demand spikes, arbitrage edges, alerts in 24 h.
+  - Demand spikes: `signals.demand_spikes` flags items whose latest price is ≥20% above their 48 h baseline median. They are listed first on the Demand page.
+  - Market listings: one link to the official trade search plus a price/seller table. Copy-whisper is removed.
+  - Scanner caption explains why it has no live scan.
+- **Tests executed:** demand spike detection (league-scoped); KPI strip; market listings link without whispers; league filter across Market/Scanner/Arbitrage; all 10 pages render. Agent-API walk of every page: no exceptions, no server warnings.
+- **Test results:** 148 passed.
+
 ## [Unreleased] — 2026-12-09 — Market table in the poe2scout style
 - **Files:** poe2_lightning/dashboard.py, ui_strings.py, .streamlit/config.toml, tests/test_dashboard.py.
 - **Changes:**

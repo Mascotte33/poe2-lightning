@@ -21,9 +21,11 @@
 - Trade execution: intentionally not built (TECHNICAL_DECISIONS D-001).
 
 ## Incomplete features
-- Dashboard: 14 pages, not the 19 the spec lists; only pages backed by existing modules were built. Phase 9 added an Alerts page and watchlists in Settings. Analytics thresholds (arbitrage, paper spread/slippage, score liquidity and freshness factors) and per-source freshness are editable in Settings; overrides live in `data/thresholds.json` (dashboard only; the worker uses source freshness from the DB). Resource settings are read-only (resources are set via `POE2L_*` env / `.env`).
+- Dashboard: 10 pages (Overview folded into System health; Snapshot, Price history, Paper trading and League comparison removed; CX merged into Arbitrage). Phase 9 added an Alerts page and watchlists in Settings. Analytics thresholds (arbitrage, demand spike %, score liquidity and freshness factors) and per-source freshness are editable in Settings; overrides live in `data/thresholds.json` (dashboard only; the worker uses source freshness from the DB). Resource settings are read-only (resources are set via `POE2L_*` env / `.env`).
 - Trade listings: uniques are searched by name, everything else by base type (trade2 returns 400 for a `name` query on a non-unique); no stat filters, cheapest 10, online sellers. A unique with no online listing shows 0. The trade-site link is UNVERIFIED (the page sits behind a browser check). Every click makes two trade2 calls under the shared rate limiter.
-- Dashboard League comparison is informational only; cross-league price differences are not arbitrage.
+- No live per-item scan: the Scanner scores stored hourly aggregates. A live trade2 scan would need one query per item under the 50% rate budget, and background polling would need a D-012 amendment. Use the official trade site's Live search for instant notification.
+- Market listings link to the official trade search (UNVERIFIED URL format); in-game Whisper / Travel to hideout are buttons on that site, not something the app triggers (D-001).
+- Demand spikes: latest point vs the median of ≥3 points older than 6 h within 48 h; threshold 20% (`SPIKE_PCT`, editable). Hourly data, so a spike shows up to an hour late.
 - Dashboard Build tracker fetches pobb.in/pastebin links live when a link (not a code) is pasted.
 - League flags are derived from names (`HC ` prefix, `Standard`/`Hardcore`); the trade2 leagues list carries no flags. Private leagues are never in that list; they come from `POE2L_PRIVATE_LEAGUES` and are never marked ended by a sync.
 - Default league: when two softcore leagues first appear in the same sync, the one GGG lists first wins (both have the same `first_seen`); pin one with `POE2L_DEFAULT_LEAGUE`.
@@ -35,8 +37,8 @@
 - Trend and forecast are a straight-line fit over the window; they do not model league-start decay or patches. Forecasts are ESTIMATED only.
 - `currency_analysis` and `scan` aggregate in Python before paginating; fine for hundreds of assets per league.
 - CX currency analysis reports ratios in the pair's own base/quote; Divine values come from `portfolio.divine_rates` (poe.ninja first, else the newest CX pair against Divine). Assets with neither are listed UNPRICED, never guessed.
-- Paper trading replays only poe.ninja rows already in Divine (`reference_currency = divine`, `ponytail:` in paper.py); one asset per run, all-in/all-out trend strategy. Spread 2% and slippage 0.5% are ESTIMATED defaults, not measured. Results with < 5 round trips or < 24 points are `unvalidated`.
-- Portfolio balances are what the user records; nothing reconciles them with the game (D-001).
+- Paper trading was removed from the dashboard; its tables and migration stay so existing DBs keep working.
+- Portfolio balances are what the user records; nothing reconciles them with the game (D-001). Reading the stash would need GGG OAuth with a registered app (PoE2 support unverified); POESESSID is never used.
 - Build import: pastebin raw URL comes from PoB's source and is not verified live; other build sites (poe.ninja, maxroll, …) are rejected — paste the PoB code instead. Builds are parsed, not stored.
 - Demand signals need listing counts, so only unique categories (poe2scout) qualify; exchange currency rows carry volume, not listings.
 - Arbitrage is indicative: both sides are hourly aggregates, not a live order book. CX↔poe.ninja pairs: 4 hand-checked currencies plus every pair derived from poe.ninja image names that match exactly one CX path basename (ambiguous names are skipped); WIDE_SPREAD (>10%) and LOW_VOLUME (<10) thresholds are fixed for every pair.

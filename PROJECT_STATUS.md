@@ -1,7 +1,7 @@
 # Project Status — poe2-lightning
 
 - **Current phase:** v1.2.0 released (all phases done)
-- **Current task:** Market page redesign + poe2scout uniques + past leagues done on `develop` (unreleased)
+- **Current task:** Tab consolidation (10 pages, KPI strip, demand spikes, official trade link) done on `develop` (unreleased)
 - **Overall progress:** 100%
 - **Last update:** 2026-12-09
 
@@ -34,8 +34,8 @@ None
 - League-scoped market reads: categories by source, paginated price history and latest snapshot, CX currency analysis (ratios, spread, volume)
 - Trend detection, Opportunity Score 0–100 with confidence (lowered by stale/missing/estimated data), ESTIMATED linear forecast
 - PoB build import (pasted code, pobb.in, pastebin), build watch of a build's uniques, demand signals, same-league CX vs poe.ninja arbitrage, confidence indicators
-- League-scoped portfolio with manual entries, holdings valued in Divine (Exalted view) with STALE/ESTIMATED/UNPRICED flags; paper trading (no look-ahead, next-point fills with ESTIMATED spread/slippage, SIMULATED fills stored), return/drawdown/win rate flagged unvalidated on thin data
-- Streamlit dashboard (dark theme): sidebar league selector drives 14 pages — overview/freshness, snapshot, Plotly price history, CX, scanner, ESTIMATED forecast, demand, arbitrage, build tracker, portfolio, SIMULATED paper trading, league comparison, system health, settings (backup, read-only thresholds/resources)
+- League-scoped portfolio with manual entries, holdings valued in Divine (Exalted view) with STALE/ESTIMATED/UNPRICED flags
+- Streamlit dashboard (dark theme): top-bar league selector drives 10 pages — market, scanner, ESTIMATED forecast, demand (with sudden-rise spikes), arbitrage (incl. CX), build tracker, portfolio, alerts, system health (exact source times), settings; a KPI strip (newest data, spikes, edges, alerts) sits on every page
 - Background worker (APScheduler): leagues 6h, poe.ninja 1h, CX 1h, alerts 5 min, backup daily; one worker at a time (heartbeat lock, stale takeover after 3 min), crashed jobs contained, graceful stop; start_dashboard/start_worker/start_all.bat
 - Watchlists (per-league price thresholds, priority, cooldown) and alerts with dedupe, retry (3 attempts), history and delivery status (local/pending/delivered/failed); optional Discord webhook from `.env`, never shown or logged
 - Final testing: end-to-end test (migrations → worker jobs → all 14 pages), performance measurements, FINAL_TEST_REPORT.md
@@ -51,10 +51,10 @@ None
 - None
 
 ## Failed tests
-- None (152/152 passing)
+- None (148/148 passing)
 
 ## Blocked tasks
 - None
 
 ## Exact next action
-Merge v1.2.0 from `develop` into `main` and tag `v1.2.0` once the user approves the release. The Market page redesign is on `develop` after v1.2.0. Release it with v1.2.0 or as v1.3.0, whichever the user chooses.
+Merge v1.2.0 from `develop` into `main` and tag `v1.2.0` once the user approves the release. The Market redesign and tab consolidation are on `develop` after v1.2.0. Release it with v1.2.0 or as v1.3.0, whichever the user chooses.
