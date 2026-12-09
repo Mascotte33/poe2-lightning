@@ -1,7 +1,7 @@
 # Project Status — poe2-lightning
 
 - **Current phase:** v1.2.0 released (all phases done)
-- **Current task:** arbitrage CX mid/spread from the 24 h window median done on `develop` (unreleased); next: decide how to treat 0%-spread CX pairs (see KNOWN_ISSUES)
+- **Current task:** arbitrage CX mid/spread from the 24 h window median done on `develop` (unreleased); 0%-spread pairs that match poe.ninja now read "No"; next: see ROADMAP
 - **Overall progress:** 100%
 - **Last update:** 2026-12-09
 

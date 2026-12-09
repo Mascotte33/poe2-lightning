@@ -236,10 +236,13 @@ def live_search(s, lg):
 
 
 SUSPECT_GAP_PCT = 100.0
+MATCH_PCT = 15.0  # a 0%-spread pair this close to poe.ninja agrees with it; not proof of profit either way
 
 
 def _verdict(r):
     gap, spread = r["edge_pct"], r["spread_pct"]
+    if spread == 0 and abs(gap) <= MATCH_PCT:
+        return ":gray[No: CX matches poe.ninja]"
     if not spread or abs(gap) > SUSPECT_GAP_PCT:  # 0% spread or a 1000x gap = thin or mismatched pair, not profit
         return ":gray[Suspect data: thin or mismatched pair]"
     if abs(gap) <= spread:

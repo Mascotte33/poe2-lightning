@@ -185,3 +185,5 @@ def test_verdict_flags_suspect_arbitrage():
     assert "Suspect" in _verdict({**r, "edge_pct": 50, "spread_pct": None})
     assert "No:" in _verdict({**r, "edge_pct": 5, "spread_pct": 8})
     assert "Sell exalted" in _verdict({**r, "edge_pct": 12, "spread_pct": 8})
+    assert "No: CX matches" in _verdict({**r, "edge_pct": -14, "spread_pct": 0.0})  # one price/hour, agrees
+    assert "Suspect" in _verdict({**r, "edge_pct": 20, "spread_pct": 0.0})

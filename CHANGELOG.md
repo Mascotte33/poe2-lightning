@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased] — 2026-12-09 — Arbitrage: 0%-spread pairs that match poe.ninja read "No"
+- **Files:** poe2_lightning/dashboard.py; tests/test_dashboard.py; KNOWN_ISSUES.md, PROJECT_STATUS.md.
+- **Changes:** A pair whose CX prints one price per hour (0% spread) and lands within 15% of poe.ninja now shows "No: CX matches poe.ninja" in the main table instead of under suspect pairs. Further off, it stays suspect, so single trades never become Buy/Sell signals.
+- **Tests executed:** full suite; verdict test covers both 0%-spread cases. Real-DB re-count.
+- **Test results:** 148 passed. Suspect pairs 37 → 32 of 71.
+
 ## [Unreleased] — 2026-12-09 — Arbitrage: CX price from the window median
 - **Files:** poe2_lightning/market.py; tests/test_analytics.py; KNOWN_ISSUES.md, ROADMAP.md, PROJECT_STATUS.md.
 - **Changes:** `currency_analysis` now sets a CX pair's mid and spread % from the median of the priced hours over the window, not from the last hour. One junk hour (e.g. low 0.01 / high 1000) no longer sets the price. The low/high columns still show the latest hour.
