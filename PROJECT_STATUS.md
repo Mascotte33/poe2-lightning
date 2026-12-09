@@ -57,4 +57,4 @@ None
 - None
 
 ## Exact next action
-None. v1.2.0 is on both `develop` and `main`; new work starts from the user's next request.
+Merge v1.2.0 from `develop` into `main` and tag `v1.2.0` once the user approves the release.
