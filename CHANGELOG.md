@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased] — 2026-12-09 — Build tracker: trade-style stat filter table
+- **Files:** poe2_lightning/dashboard.py, ui_strings.py; tests/test_dashboard.py; KNOWN_ISSUES.md, ROADMAP.md, PROJECT_STATUS.md.
+- **Changes:** The mod multiselect and per-mod from/to boxes are replaced by one editable table, laid out like the trade site's stat filters: a tick box, the mod, Min and Max. Min starts at 80% of the roll; a blank Min or Max means any. Checked in the running app: Foe Gyre's 7 mods listed, +90 Life ticked with Min 72.
+- **Tests executed:** full suite (the test fakes the table edit, since AppTest can't edit a data_editor).
+- **Test results:** 151 passed.
+
 ## [Unreleased] — 2026-12-09 — Build tracker: from/to range per mod
 - **Files:** poe2_lightning/dashboard.py, ui_strings.py; tests/test_dashboard.py; KNOWN_ISSUES.md, ROADMAP.md, PROJECT_STATUS.md.
 - **Changes:** Each picked rare mod gets "from" and "to" boxes. "From" starts at 80% of the item's roll and "to" starts at 0. A 0 means any, so that bound is left out of the trade2 stat filter; with both at 0 the filter only requires the mod. Checked in the running app: Foe Gyre's +90 Life showed from 72, and "to" was set to 100.

@@ -89,7 +89,14 @@ def test_build_import_from_pasted_code(leagues):
 
 
 def test_build_item_opens_live_search(leagues, monkeypatch):
+    import streamlit as st
+
     from poe2_lightning import trade
+
+    def tick_first(df, **k):  # AppTest can't edit a data_editor: tick row 0, min blank, max 100
+        df.loc[0, ["on", "min", "max"]] = [True, None, 100]
+        return df
+    monkeypatch.setattr(st, "data_editor", tick_first)
     seen = []
     monkeypatch.setattr(trade, "listings", lambda c, lg, name, unique=True, **k: seen.append((name, unique, k)) or dict(
         total=0, url="https://example.invalid/x", live="https://example.invalid/x/live", listings=[]))
@@ -104,10 +111,7 @@ def test_build_item_opens_live_search(leagues, monkeypatch):
     rare = next((i["name"], i["base"], i["rarity"]) for i in builds.import_build(CODE, None)["items"]
                 if i["rarity"] == "RARE")  # a rare is searched by its base, not its random name
     box.set_value(rare).run()
-    mods = _by_label(at.multiselect, T.BUILD_MODS)
-    mods.set_value(mods.options[:1]).run()  # one picked mod -> one stat filter
-    at.number_input(key=f"mod_min_{rare[0]}_{mods.options[0]}").set_value(0).run()  # 0 = any
-    at.number_input(key=f"mod_max_{rare[0]}_{mods.options[0]}").set_value(100).run()
+    assert T.BUILD_MODS_HINT in [c.value for c in at.caption]  # the trade-style mod table is shown
     _by_label(at.button, T.LISTINGS_FIND).click().run()
     (name, unique, k), = seen
     assert not at.exception and not unique and name == rare[1]

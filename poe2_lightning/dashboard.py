@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import quote
 
+import pandas as pd
 import plotly.express as px
 import streamlit as st
 from sqlalchemy import func, inspect, select
@@ -349,19 +350,22 @@ def build_tracker(s, lg):
                     st.warning(f"{T.LISTINGS_ERROR} {e}")
                 else:
                     texts = [t for _, t in mods if t not in missed]
-                    keep = st.multiselect(T.BUILD_MODS, texts, placeholder=T.BUILD_MODS_HINT, key=f"build_mods_{n}")
+                    st.caption(T.BUILD_MODS_HINT)  # trade-site style: tick a mod, min/max blank = any
+                    rows = st.data_editor(pd.DataFrame({
+                        "on": False, "mod": texts,
+                        "min": pd.array([f.get("value", {}).get("min") for f in filters], dtype="Int64"),
+                        "max": pd.array([None] * len(texts), dtype="Int64")}),
+                        column_config={"on": st.column_config.CheckboxColumn("", width="small"),
+                                       "mod": st.column_config.TextColumn(T.BUILD_MODS, disabled=True, width="large"),
+                                       "min": st.column_config.NumberColumn(T.BUILD_MOD_MIN, step=1, width="small"),
+                                       "max": st.column_config.NumberColumn(T.BUILD_MOD_MAX, step=1, width="small")},
+                        hide_index=True, placeholder="", key=f"build_mods_{n}",
+                        alt="Mods on this item; tick one to require it, min/max blank means any")
                     stats = []
-                    for f, t in zip(filters, texts):
-                        if t not in keep:
-                            continue
-                        if "value" in f:  # from/to per mod; 0 means any
-                            lo, hi = st.columns(2)
-                            v = {"min": lo.number_input(f"{t} · from", 0, value=f["value"]["min"], key=f"mod_min_{n}_{t}",
-                                                        help=T.BUILD_MOD_FROM),
-                                 "max": hi.number_input(T.BUILD_MOD_TO, 0, value=0, key=f"mod_max_{n}_{t}")}
-                            v = {k: x for k, x in v.items() if x}
-                            f = {"id": f["id"], **({"value": v} if v else {})}
-                        stats.append(f)
+                    for f, r in zip(filters, rows.itertuples()):
+                        if r.on:
+                            v = {k: int(x) for k, x in (("min", r.min), ("max", r.max)) if pd.notna(x)}
+                            stats.append({"id": f["id"], **({"value": v} if v else {})})
                     if missed:
                         st.caption(T.BUILD_MODS_MISSED.format(", ".join(missed)))
             listings(s, lg, n if rar == "UNIQUE" or not base else base, rar == "UNIQUE",

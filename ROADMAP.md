@@ -146,5 +146,6 @@ Depends on: all
 - [x] Build tracker: live search for any build item (uniques by name, others by base); poe.ninja links explain to paste the PoB code
 - [x] Build tracker: rares searchable by picked mods (trade2 stat filters, min 80% of roll)
 - [x] Build tracker: editable from/to range per picked mod (0 = any)
+- [x] Build tracker: trade-site-style stat filter table (tick, mod, min, max; blank = any)
 - [x] Fix CX↔poe.ninja mapping behind the "suspect" arbitrage pairs (tier icons; remaining suspects are thin CX hours)
 - [x] Arbitrage: CX mid from the window median, not the last hour
