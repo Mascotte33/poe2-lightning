@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased] — 2026-12-09 — Live search: real live hit seen
+- **Files:** KNOWN_ISSUES.md, ROADMAP.md, CHANGELOG.md.
+- **Changes:** An uncapped Necromantle `/live` tab was left open in a normal browser. A new Necromantle listed at 18:23 UTC for 1 exalted showed up in the tab ("Showing 1 result", "listed 2 minutes ago"), matching the trade API's newest listing. The price cap was checked through the API only. No code changed.
+- **Tests executed:** full suite.
+- **Test results:** 148 passed.
+
 ## [Unreleased] — 2026-12-09 — Live search: `/live` page confirmed by hand
 - **Files:** poe2_lightning/trade.py (comments); ROADMAP.md, KNOWN_ISSUES.md, CHANGELOG.md.
 - **Changes:** The generated `/live` link opened in a normal logged-in browser and showed "Live Search: Searching…" for PoE2 Standard. The search id is a gzip+base64 copy of the query (name Bramblejack, online, price max 5 exalted). The item box on the page stays empty for a name-only unique query. No code behaviour changed.
