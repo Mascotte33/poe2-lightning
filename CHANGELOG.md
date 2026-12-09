@@ -2,7 +2,7 @@
 
 ## [Unreleased] — 2026-12-09 — Live search: price filter verified against the real trade API
 - **Files:** poe2_lightning/trade.py (docstrings); ROADMAP.md, KNOWN_ISSUES.md.
-- **Changes:** One anonymous trade2 search (Standard, Bramblejack) with `trade_filters.price.max = 5`, option `exalted`. The API accepted it and narrowed 163 listings to 60, all priced under the cap. The search and `/live` page could not be opened by an automated browser because of a Cloudflare bot check. That page URL stays UNVERIFIED until someone opens it by hand. No code behaviour changed.
+- **Changes:** One anonymous trade2 search (Standard, Bramblejack) with `trade_filters.price.max = 5`, option `exalted`. The API accepted it and narrowed 163 listings to 60. The search and `/live` page could not be opened by an automated browser because of a Cloudflare bot check. That page URL stays UNVERIFIED until someone opens it by hand. No code behaviour changed.
 - **Tests executed:** full suite.
 - **Test results:** 148 passed.
 
