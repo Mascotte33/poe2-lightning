@@ -41,7 +41,7 @@ def match_mods(mods, ids: dict) -> tuple[list, list]:
             continue
         f: dict = {"id": sid}
         if nums:
-            f["value"] = {"min": round(ROLL_PCT * sum(nums) / len(nums), 1)}
+            f["value"] = {"min": int(ROLL_PCT * sum(nums) / len(nums))}  # rolls are whole numbers
         filters.append(f)
     return filters, missed
 

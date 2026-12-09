@@ -356,9 +356,9 @@ def build_tracker(s, lg):
                             continue
                         if "value" in f:  # from/to per mod; 0 means any
                             lo, hi = st.columns(2)
-                            v = {"min": lo.number_input(f"{t} · from", 0.0, value=f["value"]["min"], key=f"mod_min_{n}_{t}",
+                            v = {"min": lo.number_input(f"{t} · from", 0, value=f["value"]["min"], key=f"mod_min_{n}_{t}",
                                                         help=T.BUILD_MOD_FROM),
-                                 "max": hi.number_input(T.BUILD_MOD_TO, 0.0, value=0.0, key=f"mod_max_{n}_{t}")}
+                                 "max": hi.number_input(T.BUILD_MOD_TO, 0, value=0, key=f"mod_max_{n}_{t}")}
                             v = {k: x for k, x in v.items() if x}
                             f = {"id": f["id"], **({"value": v} if v else {})}
                         stats.append(f)

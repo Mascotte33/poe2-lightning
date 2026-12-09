@@ -3,6 +3,7 @@
 ## [Unreleased] — 2026-12-09 — Build tracker: from/to range per mod
 - **Files:** poe2_lightning/dashboard.py, ui_strings.py; tests/test_dashboard.py; KNOWN_ISSUES.md, ROADMAP.md, PROJECT_STATUS.md.
 - **Changes:** Each picked rare mod gets "from" and "to" boxes. "From" starts at 80% of the item's roll and "to" starts at 0. A 0 means any, so that bound is left out of the trade2 stat filter; with both at 0 the filter only requires the mod. Checked in the running app: Foe Gyre's +90 Life showed from 72, and "to" was set to 100.
+- **Whole numbers:** the boxes take integers, and the default "from" rounds 80% of the roll down (Adds 12 to 20: mean 16 → 12). trade.py, tests/test_trade.py.
 - **Tests executed:** full suite.
 - **Test results:** 151 passed.
 
