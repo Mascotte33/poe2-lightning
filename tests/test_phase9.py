@@ -7,7 +7,7 @@ import pytest
 from apscheduler.schedulers.background import BackgroundScheduler
 from sqlalchemy import select
 from test_collectors import FakeClient, _isolated_dirs, league, session, status  # noqa: F401
-from test_phase6 import seed_ninja
+from test_phase6 import CX, seed_cx, seed_ninja
 
 from poe2_lightning import alerts, config, db, worker
 from poe2_lightning.http import SourceError
@@ -47,6 +47,17 @@ def test_threshold_not_crossed_and_other_league_untouched(session):
         alerts.set_watch(session, lg, 1, None, None)
 
 
+def test_watch_on_cx_only_asset_uses_cx_rate(session):
+    lg = league(session).id
+    seed_cx(session, lg, 400, 420, ts=NOW - timedelta(minutes=10))  # 1 divine = 410 exalted on CX
+    ex = asset_ids(session, {CX + "CurrencyAddModToRare": ("CurrencyAddModToRare", "cx", None)})[
+        CX + "CurrencyAddModToRare"]
+    alerts.set_watch(session, lg, ex, above=None, below=0.01)
+    assert alerts.evaluate(session, lg, NOW) == 1
+    msg = all_alerts(session, lg)[0].message
+    assert "divine is below 0.01" in msg and msg.endswith("[FRESH, cx]")
+
+
 def test_failed_delivery_is_never_reported_delivered(session):
     lg, _ = watched(session)
     alerts.evaluate(session, lg, NOW)
@@ -79,7 +90,7 @@ def test_retry_then_delivered_and_no_webhook_is_local(session):
     assert [h["status"] for h in alerts.history(session, lg)] == ["local", "delivered"]
 
 
-def test_retention_prunes_only_old_price_rows(session):
+def test_retention_prunes_only_old_price_rows(session, caplog):
     from poe2_lightning.models import PriceHistory
     watched(session)  # one price row at NOW - 10 min
     keep = timedelta(days=config.settings.retention_days)
@@ -87,6 +98,7 @@ def test_retention_prunes_only_old_price_rows(session):
     assert session.query(PriceHistory).count() == 1
     worker.job_retention(session, None, NOW + keep)
     assert session.query(PriceHistory).count() == 0
+    assert "VACUUM skipped" not in caplog.text  # VACUUM ran outside the session's transaction
 
 
 def test_delete_watch_removes_its_alerts(session):

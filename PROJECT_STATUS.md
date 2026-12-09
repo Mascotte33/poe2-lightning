@@ -1,9 +1,9 @@
 # Project Status — poe2-lightning
 
-- **Current phase:** v1.1.1 released (all phases done)
+- **Current phase:** v1.2.0 released (all phases done)
 - **Current task:** none in progress
 - **Overall progress:** 100%
-- **Last update:** 2026-12-07
+- **Last update:** 2026-12-09
 
 ## Completed phases
 - Phase 1 — Research and Architecture (v0.1.0)
@@ -18,6 +18,7 @@
 - Phase 10 — Final Testing (v1.0.0)
 - Gap fixes (v1.1.0)
 - poe.ninja empty-payload fix (v1.1.1)
+- Known-issue fixes (v1.2.0)
 
 ## Remaining phases
 None
@@ -41,18 +42,19 @@ None
 - Scheduled backups with integrity check and retention; restore CLI (`python -m poe2_lightning.db restore <file>`) keeps the replaced DB
 - System Health shows worker state and latest backup; Alerts page
 - v1.1.0: trade listings with copy-whisper and a trade-site link (on demand, read-only); daily price-history retention; editable analytics and freshness thresholds; alert retry backoff; restore from System Health; first live smoke run (FINAL_TEST_REPORT §6)
+- v1.2.0: private leagues (`POE2L_PRIVATE_LEAGUES`, CX only), pinned default league (`POE2L_DEFAULT_LEAGUE`), hourly stored Opportunity Scores with a Score history chart, unique liquidity from listings, CX-derived pairs and watchlist CX fallback, logging set up in the dashboard
 
 ## Incomplete features
-- None. Remaining limits are listed in KNOWN_ISSUES (private leagues, no stat filters in trade search).
+- None. Remaining limits are listed in KNOWN_ISSUES (private leagues are CX-only, no stat filters in trade search, no ladder/build data).
 
 ## Known bugs
 - None
 
 ## Failed tests
-- None (144/144 passing)
+- None (152/152 passing)
 
 ## Blocked tasks
 - None
 
 ## Exact next action
-None. v1.1.1 is on both `develop` and `main`; new work starts from the user's next request.
+None. v1.2.0 is on both `develop` and `main`; new work starts from the user's next request.

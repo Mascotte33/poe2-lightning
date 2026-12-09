@@ -18,6 +18,7 @@ TARGETS = {
     "paper SPREAD_PCT (ESTIMATED)": (vars(paper), "SPREAD_PCT"),
     "paper SLIPPAGE_PCT (ESTIMATED)": (vars(paper), "SLIPPAGE_PCT"),
     "score LIQUID_VOLUME": (vars(analytics), "LIQUID_VOLUME"),
+    "score LIQUID_LISTINGS": (vars(analytics), "LIQUID_LISTINGS"),
     **{f"score freshness factor {k}": (analytics.FRESHNESS_FACTOR, k) for k in analytics.FRESHNESS_FACTOR},
 }
 DEFAULTS = {n: float(d[k]) for n, (d, k) in TARGETS.items()}

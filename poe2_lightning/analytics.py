@@ -15,7 +15,8 @@ MIN_POINTS = 3            # fewer -> UNKNOWN trend, no prediction
 FULL_POINTS = 24          # a day of hourly points = full sample confidence
 FLAT_PCT_PER_DAY = 2.0    # |slope| below this (% of mean value per day) reads as FLAT
 MAX_PCT_PER_DAY = 20.0    # momentum component saturates here
-LIQUID_VOLUME = 10_000.0  # volume (reference currency) that counts as fully liquid
+LIQUID_VOLUME = 10_000.0  # volume (reference currency) that counts as fully liquid (exchange categories)
+LIQUID_LISTINGS = 100.0  # listing count that counts as fully liquid (unique categories carry listings, not volume)
 FRESHNESS_FACTOR = {FRESH: 1.0, STALE: 0.5, UNAVAILABLE: 0.25}
 
 
@@ -48,10 +49,11 @@ def trend(series: list[tuple[datetime, float]]) -> dict:
     return dict(direction=direction, pct_per_day=round(pct, 4), r2=round(r2, 4), points=len(series))
 
 
-def opportunity_score(series, volume: float | None, freshness: str, estimated_input: bool = False) -> dict:
+def opportunity_score(series, volume: float | None, freshness: str, estimated_input: bool = False,
+                      listings: int | None = None) -> dict:
     """Score 0–100 + confidence 0–1. Equal-weight components (D-007): momentum, trend consistency, liquidity.
 
-    Missing volume scores liquidity 0; STALE/UNAVAILABLE source multiplies score and confidence down;
+    Liquidity: volume, else listing count (uniques); neither scores liquidity 0; STALE/UNAVAILABLE source multiplies score and confidence down;
     STALE/ESTIMATED/SIMULATED inputs cap confidence at 0.5 (no high-confidence output from them).
     """
     t = trend(series)
@@ -60,12 +62,11 @@ def opportunity_score(series, volume: float | None, freshness: str, estimated_in
     else:
         momentum = min(1.0, max(0.0, 0.5 + t["pct_per_day"] / (2 * MAX_PCT_PER_DAY)))
         consistency = t["r2"]
-    # ponytail: absolute volume scale, same for every category; rank within category if it misranks uniques
-    liquidity = 0.0 if not volume else min(1.0, volume / LIQUID_VOLUME)
+    liquidity = min(1.0, volume / LIQUID_VOLUME) if volume else min(1.0, listings / LIQUID_LISTINGS) if listings else 0.0
     components = dict(momentum=round(momentum, 4), consistency=round(consistency, 4), liquidity=round(liquidity, 4))
     factor = FRESHNESS_FACTOR[freshness]
     score = fmean(components.values()) * 100 * factor
-    confidence = min(1.0, len(series) / FULL_POINTS) * factor * (1.0 if volume else 0.7)
+    confidence = min(1.0, len(series) / FULL_POINTS) * factor * (1.0 if volume or listings else 0.7)
     if freshness != FRESH or estimated_input:
         confidence = min(confidence, 0.5)
     return dict(score=round(score, 1), confidence=round(confidence, 3), components=components,

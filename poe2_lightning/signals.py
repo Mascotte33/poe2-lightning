@@ -20,7 +20,7 @@ from poe2_lightning.ninja import UNIQUE_TYPES
 WIDE_SPREAD_PCT = 10.0  # CX (high-low)/low above this -> WIDE_SPREAD
 LOW_VOLUME = 10.0       # CX units of base traded in the window below this -> LOW_VOLUME
 # CX metadata path -> poe.ninja exchange id. Evidence: ninja item `image` file name == CX path basename
-# (tests/fixtures/ninja_exchange_currency.json). ponytail: hand list; extend only with the same evidence.
+# (tests/fixtures/ninja_exchange_currency.json). Verified seed; cx_to_ninja adds the pairs collected data shows.
 _RANK = {FRESH: 0, STALE: 1, UNAVAILABLE: 2}
 CX_TO_NINJA = {
     "Metadata/Items/Currency/CurrencyModValues": "divine",
@@ -28,6 +28,17 @@ CX_TO_NINJA = {
     "Metadata/Items/Currency/CurrencyRerollRare": "chaos",
     "Metadata/Items/Currency/CurrencyUpgradeToRare": "alch",
 }
+
+
+def cx_to_ninja(session: Session) -> dict[str, str]:
+    """CX path -> poe.ninja exchange id: CX_TO_NINJA plus every pair the stored poe.ninja image names give
+    (Asset.cx_name == CX path basename), when exactly one CX asset has that basename."""
+    cx = {}
+    for (k,) in session.execute(select(Asset.source_key).where(Asset.category == "cx")):
+        cx.setdefault(k.rsplit("/", 1)[-1], []).append(k.removeprefix("cx:"))
+    found = {cx[n][0]: k.removeprefix("ninja:") for k, n in session.execute(
+        select(Asset.source_key, Asset.cx_name).where(Asset.cx_name.is_not(None))) if len(cx.get(n, ())) == 1}
+    return found | CX_TO_NINJA
 
 
 def confidence(base: float, freshness: str, low_quality: bool, flags: list[str]) -> dict:
@@ -100,7 +111,8 @@ def arbitrage(session: Session, league_id: int, hours: int = 24, now: datetime |
     now = now or datetime.now(UTC)
     pairs = market.currency_analysis(session, league_id, hours, limit=market.MAX_PAGE, now=now)
     keys = dict(session.execute(select(Asset.id, Asset.source_key).where(Asset.category == "cx")).all())
-    ids = {aid: CX_TO_NINJA.get(k.removeprefix("cx:")) for aid, k in keys.items()}
+    twin = cx_to_ninja(session)
+    ids = {aid: twin.get(k.removeprefix("cx:")) for aid, k in keys.items()}
     ninja = _ninja_latest(session, league_id, [f"ninja:{n}" for n in ids.values() if n], now)
     refs = {ref for _, ref, _, _ in ninja.values()}
     # CX collects globally (league_id None); poe.ninja per league

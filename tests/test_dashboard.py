@@ -154,3 +154,28 @@ def test_history_live_listings_show_whispers(leagues, monkeypatch):
     _by_label(at.button, T.LISTINGS_FIND).click().run()
     assert not at.exception and seen == [("Forbidden Rites", False)]  # a currency asset is searched by type
     assert [c.value for c in at.code] == [w]
+
+
+def test_watchlist_form_saves_and_deletes(leagues):
+    at = app(T.SETTINGS)
+    above = next(n for n in at.number_input if n.label == T.WATCH_ABOVE)
+    above.set_value(1.0)
+    next(b for b in at.button if b.label == T.WATCH_SAVE).click().run()
+    assert not at.exception and list(at.dataframe[0].value["above"]) == [1.0]
+    next(b for b in at.button if b.label == T.WATCH_DELETE).click().run()
+    assert not at.exception and T.NO_WATCHES in [i.value for i in at.info]
+
+
+def test_score_history_job_feeds_scanner_chart(leagues):
+    at = app(T.SCANNER, leagues[0])
+    assert at.info[-1].value == T.NO_SCORES
+    from poe2_lightning import worker
+    from poe2_lightning.models import OpportunityScore
+    Session = make_session(make_engine(settings.db_url))
+    for h in (2, 1):
+        worker.run_job(Session, None, "scores", NOW - timedelta(hours=h))
+    with Session() as s:
+        rows = s.query(OpportunityScore).all()
+        assert rows and {r.league_id for r in rows} <= set(leagues) and len({r.ts for r in rows}) == 2
+    at = app(T.SCANNER, leagues[0])
+    assert not [i for i in at.info if i.value == T.NO_SCORES] and at.get("plotly_chart")

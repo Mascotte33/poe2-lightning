@@ -16,7 +16,9 @@ from poe2_lightning.config import settings
 from poe2_lightning.http import Client, SourceError
 from poe2_lightning.ingest import SOURCES, source_freshness
 from poe2_lightning.leagues import default_league, league_select
-from poe2_lightning.models import Asset, DataSource, League, PaperTradingSession, Portfolio, SourceStatus
+from poe2_lightning.log import setup_logging
+from poe2_lightning.models import (Asset, DataSource, League, OpportunityScore, PaperTradingSession, Portfolio,
+                                   SourceStatus)
 
 PAGE_SIZE = 50
 GLOBAL_SOURCES = {"trade2_leagues", "cx_history"}  # collected once for all leagues (league_id NULL)
@@ -101,6 +103,13 @@ def exchange(s, lg):
 
 def scanner(s, lg):
     _table(market.scan(s, lg, _category("scan_cat"), **_paging("scan_page")))
+    st.subheader(T.SCORE_HISTORY)
+    aid = _asset(s, lg, "score_asset")
+    rows = [] if aid is None else s.execute(league_select(OpportunityScore, lg).where(
+        OpportunityScore.asset_id == aid).order_by(OpportunityScore.ts)).scalars().all()
+    if not rows:
+        return st.info(T.NO_SCORES)
+    st.plotly_chart(px.line(x=[r.ts for r in rows], y=[r.score for r in rows], labels=dict(x="time", y="score")))
 
 
 def forecast(s, lg):
@@ -298,6 +307,7 @@ PAGES = {T.OVERVIEW: overview, T.SNAPSHOT: snapshot, T.HISTORY: history, T.CX: e
 
 def main():
     st.set_page_config(page_title=T.TITLE, layout="wide")
+    setup_logging("dashboard")  # its own process, so its own logs/dashboard.log
     tuning.load()
     engine = _engine(settings.db_url)
     if not inspect(engine).has_table(League.__tablename__):

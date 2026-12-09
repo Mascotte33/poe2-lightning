@@ -116,3 +116,10 @@ Depends on: all
 
 ## v1.1.1 — Bug fix
 - [x] poe.ninja empty payload without `core` reported as "no data", not a ValidationError
+
+## v1.2.0 — Known-issue fixes
+- [x] Private leagues from `POE2L_PRIVATE_LEAGUES` (CX data only)
+- [x] Pinned default league (`POE2L_DEFAULT_LEAGUE`)
+- [x] Hourly stored Opportunity Scores + Score history chart
+- [x] Unique liquidity from listings; CX-derived pairs; watchlist CX fallback
+- [x] Dashboard logging

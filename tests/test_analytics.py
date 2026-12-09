@@ -165,3 +165,10 @@ def test_source_freshness_is_read_only(session):
     assert source_freshness(session, "ninja_exchange", league(session).id, NOW) == UNAVAILABLE
     session.flush()
     assert session.scalar(select(func.count()).select_from(SourceStatus)) == before
+
+
+def test_liquidity_uses_listings_when_no_volume():
+    by_listings = analytics.opportunity_score(RISING, None, FRESH, listings=50)
+    assert by_listings["components"]["liquidity"] == 0.5
+    assert by_listings["confidence"] == analytics.opportunity_score(RISING, 5000, FRESH)["confidence"]
+    assert analytics.opportunity_score(RISING, None, FRESH)["components"]["liquidity"] == 0.0

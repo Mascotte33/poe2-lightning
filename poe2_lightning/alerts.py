@@ -10,7 +10,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from poe2_lightning import market
+from poe2_lightning import market, portfolio
 from poe2_lightning.config import USER_AGENT, settings
 from poe2_lightning.ingest import _utc
 from poe2_lightning.leagues import league_select
@@ -21,14 +21,25 @@ MAX_ATTEMPTS = 5
 BACKOFF_S = 300  # retry n waits BACKOFF_S * 2**(n-1): 5, 10, 20, 40 min
 
 
+def _cx_price(session, league_id, asset_id, now):
+    """No poe.ninja line: the asset's Divine value from this league's CX pairs (portfolio.divine_rates), else None."""
+    r = portfolio.divine_rates(session, league_id, now).get(asset_id)
+    if r is None:
+        return None
+    status = ("ESTIMATED " if r["estimated"] else "") + r["status"]
+    return dict(value=r["divine"], name=session.get(Asset, asset_id).name, reference_currency="divine",
+                status=status, source=r["source"], when="")
+
+
 def evaluate(session: Session, league_id: int, now: datetime | None = None) -> int:
     """Create alerts for enabled watches whose latest price crossed a threshold. Returns alerts created."""
     now, made = now or datetime.now(UTC), 0
     for w in session.scalars(league_select(Watchlist, league_id).where(Watchlist.enabled)):
         rows = market.price_history(session, league_id, w.asset_id, limit=1, now=now)
-        if not rows:
+        p = rows and {**rows[0], "when": f", {_utc(rows[0]['ts']):%Y-%m-%d %H:%M} UTC"}
+        p = p or _cx_price(session, league_id, w.asset_id, now)
+        if p is None:
             continue
-        p = rows[0]
         for cond, limit, hit in (("above", w.above, lambda v, x: v >= x), ("below", w.below, lambda v, x: v <= x)):
             if limit is None or not hit(p["value"], limit):
                 continue
@@ -39,7 +50,7 @@ def evaluate(session: Session, league_id: int, now: datetime | None = None) -> i
                 continue
             session.add(Alert(league_id=league_id, watch_id=w.id, dedupe_key=key, created_at=now, priority=w.priority,
                               message=f"{p['name']}: {p['value']:g} {p['reference_currency']} is {cond} {limit:g} "
-                                      f"[{p['status']}, {p['source']}, {_utc(p['ts']):%Y-%m-%d %H:%M} UTC]"))
+                                      f"[{p['status']}, {p['source']}{p['when']}]"))
             made += 1
     session.commit()
     return made

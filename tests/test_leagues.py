@@ -143,3 +143,12 @@ def test_league_select_rejects_non_league_tables(model):
     with pytest.raises(TypeError):
         league_select(model, 1)
 
+
+
+def test_default_league_pinned_by_setting(session, monkeypatch):
+    from poe2_lightning.config import settings
+    sync_leagues(session, PAYLOAD, T0)
+    monkeypatch.setattr(settings, "default_league", "Runes of Aldur")
+    assert default_league(session).name == "Runes of Aldur"  # pin beats the same-first_seen tie
+    monkeypatch.setattr(settings, "default_league", "No Such League")
+    assert default_league(session).name == "Forbidden Rites"  # unknown pin falls back to the rule

@@ -1,13 +1,15 @@
 """poe.ninja collectors: exchange overviews and unique item overviews -> PriceHistory (AGGREGATED)."""
 
 from datetime import UTC, datetime
+from pathlib import PurePosixPath
 from urllib.parse import urlencode
 
 from pydantic import BaseModel
+from sqlalchemy import select
 
 from poe2_lightning.http import SourceError
 from poe2_lightning.ingest import SOURCES, asset_ids, insert_rows, new_snapshot, run
-from poe2_lightning.models import League, PriceHistory, QualityStatus
+from poe2_lightning.models import Asset, League, PriceHistory, QualityStatus
 
 EXCHANGE_TYPES = ["Currency", "Fragments", "Abyss", "Breach", "Delirium", "Essences", "Expedition", "Idols",
                   "LineageSupportGems", "Omens", "Ritual", "Runes", "SoulCores", "UncutGems"]
@@ -23,6 +25,7 @@ class _ExItem(BaseModel):
     id: str
     name: str
     detailsId: str | None = None
+    image: str | None = None
 
 
 class _ExLine(BaseModel):
@@ -73,12 +76,20 @@ def _collect(session, client, source, league: League, type_, now, model, to_rows
 
 def collect_exchange(session, client, league: League, type_: str, now: datetime | None = None) -> int | None:
     """One exchange category for one league. Returns rows inserted, or None if the source failed."""
+    twins = {}
+
     def to_rows(data):
         items = {i.id: i for i in data.items}
+        twins.update({f"ninja:{i.id}": PurePosixPath(i.image).stem for i in data.items if i.image})
         assets = {f"ninja:{ln.id}": (items[ln.id].name if ln.id in items else ln.id, type_,
                                      items[ln.id].detailsId if ln.id in items else None) for ln in data.lines}
         return assets, [(f"ninja:{ln.id}", ln.primaryValue, ln.volumePrimaryValue, None) for ln in data.lines]
-    return _collect(session, client, "ninja_exchange", league, type_, now, _Exchange, to_rows)
+    n = _collect(session, client, "ninja_exchange", league, type_, now, _Exchange, to_rows)
+    if twins:  # the image file name is the CX path basename: signals.cx_to_ninja pairs the two on it
+        for a in session.scalars(select(Asset).where(Asset.source_key.in_(twins), Asset.cx_name.is_(None))):
+            a.cx_name = twins[a.source_key]
+        session.commit()
+    return n
 
 
 def collect_unique(session, client, league: League, type_: str, now: datetime | None = None) -> int | None:

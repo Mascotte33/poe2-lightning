@@ -15,14 +15,16 @@ from pathlib import Path
 from apscheduler.executors.pool import ThreadPoolExecutor
 from apscheduler.schedulers.blocking import BlockingScheduler
 from sqlalchemy import delete, select
+from sqlalchemy.exc import OperationalError
 
-from poe2_lightning import alerts, cx, db, ninja
+from poe2_lightning import alerts, cx, db, market, ninja
 from poe2_lightning.config import settings
 from poe2_lightning.http import Client
 from poe2_lightning.ingest import _utc
 from poe2_lightning.leagues import fetch_leagues
 from poe2_lightning.log import setup_logging
-from poe2_lightning.models import CurrencyRate, Heartbeat, League, LeagueStatus, MarketSnapshot, PriceHistory
+from poe2_lightning.models import (CurrencyRate, Heartbeat, League, LeagueStatus, MarketSnapshot, OpportunityScore,
+                                   PriceHistory)
 
 COMPONENT = "worker"
 HEARTBEAT_S = 60
@@ -56,24 +58,37 @@ def job_alerts(s, client, now):
         alerts.deliver(s, lg.id, now=now)
 
 
+def job_scores(s, client, now):
+    """Store each active league's Opportunity Scores so the Scanner can chart them over time."""
+    for lg in _active(s):
+        s.add_all(OpportunityScore(league_id=lg.id, asset_id=r["asset_id"], ts=_utc(now), score=r["score"],
+                                   confidence=r["confidence"]) for r in market.scan(s, lg.id, limit=market.MAX_PAGE, now=now))
+    s.commit()
+
+
 def job_backup(s, client, now):
     db.backup_db(Path(settings.db_url.removeprefix("sqlite:///")))
 
 
 def job_retention(s, client, now):
-    """Delete price rows older than settings.retention_days. Freed pages are reused by SQLite (no VACUUM)."""
+    """Delete price rows older than settings.retention_days, then VACUUM so the file shrinks (skipped if busy)."""
     if settings.retention_days <= 0:
         return
     cutoff = _utc(now) - timedelta(days=settings.retention_days)
-    for m in (PriceHistory, CurrencyRate, MarketSnapshot):
+    for m in (PriceHistory, CurrencyRate, MarketSnapshot, OpportunityScore):
         n = s.execute(delete(m).where(m.ts < cutoff)).rowcount
         log.info("retention: %d %s rows before %s", n, m.__tablename__, cutoff)
     s.commit()
+    try:  # VACUUM cannot run inside a transaction; a dashboard read can make it busy -> retry next day
+        with s.get_bind().connect().execution_options(isolation_level="AUTOCOMMIT") as c:
+            c.exec_driver_sql("VACUUM")
+    except OperationalError as e:
+        log.warning("retention: VACUUM skipped (%s)", e)
 
 
 # name -> (interval seconds, job). Order = first-run order: leagues before collectors that need them.
 JOBS = {"leagues": (6 * 3600, job_leagues), "ninja": (3600, job_ninja), "cx": (3600, job_cx),
-        "alerts": (300, job_alerts), "backup": (86400, job_backup),
+        "alerts": (300, job_alerts), "scores": (3600, job_scores), "backup": (86400, job_backup),
         "retention": (86400, job_retention)}
 
 

@@ -1,5 +1,19 @@
 # Changelog
 
+## [1.2.0] — 2026-12-09 — Known-issue fixes
+- **Files:** poe2_lightning/alerts.py, analytics.py, config.py, cx.py, dashboard.py, leagues.py, market.py, models.py, ninja.py, portfolio.py, signals.py, tuning.py, ui_strings.py, worker.py, migrations/versions/0004_cx_name_and_scores.py (new), tests/test_gapfix2.py (new), tests/test_analytics.py, test_dashboard.py, test_leagues.py, test_phase9.py, docs.
+- **Features:**
+  - Private leagues: names in `POE2L_PRIVATE_LEAGUES` are registered from CX history (flagged private, never ended by a sync).
+  - `POE2L_DEFAULT_LEAGUE` pins the dashboard's default league.
+  - Score history: an hourly worker job stores Opportunity Scores (`opportunity_scores`); the Scanner page charts them per asset.
+  - Arbitrage and portfolio pair CX and poe.ninja assets automatically from poe.ninja image names (`assets.cx_name`), beyond the 4 hand-checked currencies.
+  - Watchlists on CX-only assets use the newest CX rate against Divine.
+  - Liquidity for uniques uses listing count instead of volume.
+  - Retention also prunes scores and VACUUMs the DB afterwards.
+  - The dashboard writes its own log file (`logs/dashboard.log`).
+- **Tests executed:** new tests for private-league registration, sync not ending private leagues, `cx_name` from poe.ninja images, derived pairs (ambiguous basenames skipped), score job → Scanner chart, CX watch fallback, default-league pin, unique liquidity. Recorded fixtures and temp DBs only. Migration 0004 round-trips and matches the models (no drift).
+- **Test results:** 152 passed.
+
 ## [1.1.1] — 2026-12-07 — poe.ninja empty-payload fix
 - **Files:** poe2_lightning/ninja.py, tests/test_collectors.py.
 - **Bugs fixed:** poe.ninja sends `{"lines": []}` with no `core` for leagues that have no data in a category (e.g. uniques in Standard/Hardcore). The empty check ran after validation, so this was logged as a ValidationError. It now records the clean "no data for league" source error. Found in the 2026-12-07 live verification run.

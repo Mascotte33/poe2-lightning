@@ -6,6 +6,7 @@ from pydantic import BaseModel
 from sqlalchemy import Select, select
 from sqlalchemy.orm import Session
 
+from poe2_lightning.config import settings
 from poe2_lightning.models import League, LeagueStatus
 
 PERMANENT = {"Standard", "Hardcore"}
@@ -42,7 +43,8 @@ def sync_leagues(session: Session, payload: dict, now: datetime | None = None) -
             new.append(name)
         else:
             lg.status, lg.last_seen = LeagueStatus.ACTIVE, now
-    ended = [lg.name for lg in known.values() if lg.name not in listed and lg.status == LeagueStatus.ACTIVE]
+    ended = [lg.name for lg in known.values() if lg.name not in listed and lg.status == LeagueStatus.ACTIVE
+             and not lg.is_private]  # private leagues are never in the public list
     for name in ended:
         known[name].status = LeagueStatus.ENDED
     session.commit()
@@ -50,7 +52,11 @@ def sync_leagues(session: Session, payload: dict, now: datetime | None = None) -
 
 
 def default_league(session: Session) -> League | None:
-    """Newest active, softcore, non-permanent, public league (GLOSSARY: Default league)."""
+    """POE2L_DEFAULT_LEAGUE if it names an active league, else the newest active, softcore, non-permanent, public
+    league (GLOSSARY: Default league). Leagues first seen in the same sync tie; the first GGG lists wins."""
+    if settings.default_league and (pinned := session.scalars(select(League).where(
+            League.name == settings.default_league, League.status == LeagueStatus.ACTIVE)).first()):
+        return pinned
     return session.scalars(
         select(League)
         .where(League.status == LeagueStatus.ACTIVE, ~League.is_hardcore, ~League.is_permanent, ~League.is_private)

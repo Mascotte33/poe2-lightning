@@ -7,6 +7,7 @@ from datetime import UTC, datetime
 from pydantic import BaseModel
 from sqlalchemy import select
 
+from poe2_lightning.config import settings
 from poe2_lightning.http import SourceError
 from poe2_lightning.ingest import SOURCES, _utc, asset_ids, get_source, insert_rows, new_snapshot, run
 from poe2_lightning.models import CurrencyRate, League, QualityStatus
@@ -55,12 +56,18 @@ def collect_hour(session, client, hour: int, now: datetime | None = None) -> tup
         if not data.markets:
             raise SourceError(f"cx_history: no markets for hour {hour}")
         leagues = {lg.name: lg.id for lg in session.scalars(select(League))}
+        for name in {m.league for m in data.markets} & settings.private_league_names - leagues.keys():
+            lg = League(name=name, realm="poe2", is_hardcore=name.startswith("HC "), is_private=True,
+                        first_seen=ts, last_seen=ts)  # POE2L_PRIVATE_LEAGUES: tracked from CX data only
+            session.add(lg)
+            session.flush()
+            leagues[name] = lg.id
         by_league, skipped = defaultdict(list), 0
         for raw, m in zip(payload["markets"], data.markets):
             if m.league in leagues:
                 by_league[leagues[m.league]].append((raw, m))
             else:
-                skipped += 1  # private / unknown leagues are not tracked
+                skipped += 1  # unknown leagues (private ones unless listed in POE2L_PRIVATE_LEAGUES) are not tracked
         ids = asset_ids(session, {f"cx:{k}": (k.rsplit("/", 1)[-1], "cx", None)
                                   for ms in by_league.values() for _, m in ms for k in m.market_pair})
         rows = []

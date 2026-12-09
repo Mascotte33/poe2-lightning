@@ -73,6 +73,7 @@ class Asset(Base):
     name: Mapped[str] = mapped_column(String(200))
     category: Mapped[str] = mapped_column(String(64), index=True)
     details_id: Mapped[str | None] = mapped_column(String(200))
+    cx_name: Mapped[str | None] = mapped_column(String(200))  # poe.ninja line: its image file name = CX path basename
 
 
 class PriceHistory(Base):
@@ -211,6 +212,18 @@ class Watchlist(Base):
     priority: Mapped[int] = mapped_column(default=2)  # 1 high, 2 normal, 3 low
     cooldown_s: Mapped[int] = mapped_column(default=3600)
     enabled: Mapped[bool] = mapped_column(default=True)
+
+
+class OpportunityScore(Base):
+    """Hourly snapshot of market.scan for one asset in one league (score history; pruned by retention)."""
+    __tablename__ = "opportunity_scores"
+    __table_args__ = (Index("ix_opportunity_scores_league_asset_ts", "league_id", "asset_id", "ts"),)
+    id: Mapped[int] = mapped_column(primary_key=True)
+    league_id: Mapped[int] = mapped_column(ForeignKey("leagues.id"), index=True)
+    asset_id: Mapped[int] = mapped_column(ForeignKey("assets.id"))
+    ts: Mapped[datetime] = mapped_column(index=True)
+    score: Mapped[float]
+    confidence: Mapped[float]
 
 
 class AlertStatus(StrEnum):

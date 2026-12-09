@@ -15,10 +15,10 @@ from poe2_lightning import market
 from poe2_lightning.ingest import FRESH, STALE, get_source, read_status
 from poe2_lightning.leagues import league_select
 from poe2_lightning.models import Asset, CurrencyRate, Portfolio, PortfolioBalance, PriceHistory, Transaction
-from poe2_lightning.signals import CX_TO_NINJA
+from poe2_lightning.signals import CX_TO_NINJA, cx_to_ninja
 
 DIVINE, EXALTED = "ninja:divine", "ninja:exalted"
-_CX_KEY = {f"ninja:{n}": f"cx:{p}" for p, n in CX_TO_NINJA.items()}
+_CX_DIVINE = next(f"cx:{p}" for p, n in CX_TO_NINJA.items() if f"ninja:{n}" == DIVINE)
 _RANK = {FRESH: 0, STALE: 1}
 
 
@@ -52,10 +52,11 @@ def divine_rates(session: Session, league_id: int, now: datetime | None = None) 
                                                        for i in inputs),
                            any(i.quality_status in market._LOW_QUALITY for i in inputs), "poe.ninja")
     keys = dict(session.execute(select(Asset.source_key, Asset.id)).all())
-    for k in (DIVINE, _CX_KEY[DIVINE]):  # 1 Divine = 1 Divine, whatever the market says
+    for k in (DIVINE, _CX_DIVINE):  # 1 Divine = 1 Divine, whatever the market says
         if k in keys:
             rates[keys[k]] = _rate(1.0, FRESH, False, "definition")
-    for ninja_key, cx_key in _CX_KEY.items():  # a CX asset is the same currency as its poe.ninja line
+    for p, n in cx_to_ninja(session).items():  # a CX asset is the same currency as its poe.ninja line
+        ninja_key, cx_key = f"ninja:{n}", f"cx:{p}"
         if cx_key in keys and keys.get(ninja_key) in rates:
             rates.setdefault(keys[cx_key], rates[keys[ninja_key]])
     _cx_rates(session, league_id, keys, rates, now)
@@ -64,7 +65,7 @@ def divine_rates(session: Session, league_id: int, now: datetime | None = None) 
 
 def _cx_rates(session, league_id, keys, rates, now):
     """Fill unpriced assets from the newest priced CX pair against Divine (ratio = quote per 1 base)."""
-    div = keys.get(_CX_KEY[DIVINE])
+    div = keys.get(_CX_DIVINE)
     if div is None:
         return
     src = get_source(session, "cx_history")
