@@ -45,10 +45,14 @@ def test_scout_unique_sets_icon(session):
 def test_cx_to_ninja_derives_unique_basenames_only(session):
     asset_ids(session, {"cx:Metadata/Items/Omen/Omen1": ("Omen1", "cx", None),
                         "cx:A/Dup": ("Dup", "cx", None), "cx:B/Dup": ("Dup", "cx", None),
-                        "ninja:omen-one": ("Omen", "Omens", None), "ninja:dup": ("Dup", "Omens", None)})
-    for key, name in (("ninja:omen-one", "Omen1"), ("ninja:dup", "Dup")):
+                        "cx:C/Tier": ("Tier", "cx", None),
+                        "ninja:omen-one": ("Omen", "Omens", None), "ninja:dup": ("Dup", "Omens", None),
+                        "ninja:tier": ("Tier", "Omens", None), "ninja:perfect-tier": ("Perfect Tier", "Omens", None)})
+    for key, name in (("ninja:omen-one", "Omen1"), ("ninja:dup", "Dup"), ("ninja:tier", "Tier"),
+                      ("ninja:perfect-tier", "Tier")):
         session.scalar(select(Asset).where(Asset.source_key == key)).cx_name = name
     twin = signals.cx_to_ninja(session)
     assert twin["Metadata/Items/Omen/Omen1"] == "omen-one"
     assert "A/Dup" not in twin and "B/Dup" not in twin  # ambiguous basename: no pair
+    assert "C/Tier" not in twin  # tiers share one icon on poe.ninja: no guess
     assert twin.items() >= signals.CX_TO_NINJA.items()

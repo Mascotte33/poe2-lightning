@@ -29,17 +29,23 @@ CX_TO_NINJA = {
     "Metadata/Items/Currency/CurrencyAddModToRare": "exalted",
     "Metadata/Items/Currency/CurrencyRerollRare": "chaos",
     "Metadata/Items/Currency/CurrencyUpgradeToRare": "alch",
+    "Metadata/Items/Currency/CurrencyAddModToMagic": "aug",  # tiers share the icon; base tier pinned
+    "Metadata/Items/Currency/CurrencyUpgradeMagicToRare": "regal",
+    "Metadata/Items/Currency/CurrencyUpgradeToMagic": "transmute",
 }
 
 
 def cx_to_ninja(session: Session) -> dict[str, str]:
     """CX path -> poe.ninja exchange id: CX_TO_NINJA plus every pair the stored poe.ninja image names give
-    (Asset.cx_name == CX path basename), when exactly one CX asset has that basename."""
-    cx = {}
+    (Asset.cx_name == CX path basename), when exactly one CX asset and one poe.ninja asset have that basename."""
+    cx: dict[str, list[str]] = {}
     for (k,) in session.execute(select(Asset.source_key).where(Asset.category == "cx")):
         cx.setdefault(k.rsplit("/", 1)[-1], []).append(k.removeprefix("cx:"))
-    found = {cx[n][0]: k.removeprefix("ninja:") for k, n in session.execute(
-        select(Asset.source_key, Asset.cx_name).where(Asset.cx_name.is_not(None))) if len(cx.get(n, ())) == 1}
+    ninja: dict[str, list[str]] = {}
+    for k, n in session.execute(select(Asset.source_key, Asset.cx_name).where(Asset.cx_name.is_not(None))):
+        ninja.setdefault(n, []).append(k.removeprefix("ninja:"))
+    # Tiers/levels share one icon (Orb of Augmentation, Greater…, Perfect…), so a basename shared on either side is no match.
+    found = {cx[n][0]: ks[0] for n, ks in ninja.items() if len(ks) == 1 and len(cx.get(n, ())) == 1}
     return found | CX_TO_NINJA
 
 

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased] — 2026-12-09 — CX↔poe.ninja mapping fix
+- **Files:** poe2_lightning/signals.py; tests/test_gapfix2.py; KNOWN_ISSUES.md, ROADMAP.md.
+- **Changes:** On poe.ninja, tiers and levels share one icon (Orb of Augmentation, Greater…, Perfect…), so CX "CurrencyAddModToMagic" was paired with whichever tier came last, e.g. Perfect Orb of Augmentation. A derived pair now needs a basename that is unique on both sides. The base tiers of aug, regal and transmute are pinned by hand; transmute→divine now matches poe.ninja exactly (gap 0%, volume 29k).
+- **Tests executed:** full suite; the cx_to_ninja test now covers a poe.ninja tier name shared by two items. Real-DB re-count of suspect pairs.
+- **Test results:** 147 passed. The remaining suspect pairs come from thin or junk CX hours (see KNOWN_ISSUES).
+
 ## [Unreleased] — 2026-12-09 — Icons in Live search, Arbitrage and Build tracker
 - **Files:** poe2_lightning/dashboard.py, market.py, ui_strings.py; tests/test_dashboard.py.
 - **Changes:**
