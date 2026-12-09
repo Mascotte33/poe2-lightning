@@ -149,5 +149,6 @@ Depends on: all
 - [x] Build tracker: trade-site-style stat filter table (tick, mod, min, max; blank = any)
 - [x] Build tracker: item icons for rares/magic/bases from poe2wiki (Cargo inventory_icon)
 - [x] Build tracker: ESTIMATED rare price from the cheapest matching listing + build total in Divine (unpriced items named)
+- [x] Build tracker: estimate = median of 5 cheapest listings (count shown); flask/charm icons; saved builds per league with budget alerts
 - [x] Fix CX↔poe.ninja mapping behind the "suspect" arbitrage pairs (tier icons; remaining suspects are thin CX hours)
 - [x] Arbitrage: CX mid from the window median, not the last hour

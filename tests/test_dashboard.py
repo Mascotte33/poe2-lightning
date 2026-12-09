@@ -111,7 +111,7 @@ def test_build_item_opens_live_search(leagues, monkeypatch):
     seen = []
     monkeypatch.setattr(trade, "listings", lambda c, lg, name, unique=True, **k: seen.append((name, unique, k)) or dict(
         total=1, url="https://example.invalid/x", live="https://example.invalid/x/live",
-        listings=[dict(price=2, currency="divine", seller="s", indexed="", whisper="")]))
+        listings=[dict(price=v, currency="divine", seller="s", indexed="", whisper="") for v in (1, 2, 9)]))
     from poe2_lightning.http import Client
     real = Client.get_json
     monkeypatch.setattr(Client, "get_json", lambda self, url, body=None: fixture("trade2_stats.json")
@@ -130,12 +130,19 @@ def test_build_item_opens_live_search(leagues, monkeypatch):
     assert [f["value"] for f in k["stats"]] == [{"max": 100}]
     assert at.link_button[0].proto.url == "https://example.invalid/x/live"
     row = at.table[0].value.set_index(T.BUILD_BASE).loc[rare[1], T.PRICE]
-    assert row.startswith("2 ") and "ESTIMATED" in row  # cheapest matching listing fills the rare's price
+    assert row.startswith("2 ") and "ESTIMATED" in row and "1 listed" in row  # median of the cheapest, not the 1
     assert any(m.value.startswith("**Build ≈") for m in at.markdown)
 
 
+def test_estimate_is_median_in_the_common_currency():
+    from poe2_lightning.dashboard import _estimate
+    ls = [dict(price=p, currency=c) for p, c in ((1, "exalted"), (0.5, "divine"), (40, "exalted"), (50, "exalted"))]
+    assert _estimate(dict(total=7, listings=ls)) == dict(price=40, currency="exalted", n=7)
+    assert _estimate(dict(total=0, listings=[])) is None
+
+
 def test_build_total_counts_estimates_and_names_missing():
-    from poe2_lightning.dashboard import _build_total
+    from poe2_lightning.budget import total as _build_total
     names = [("U", "", "UNIQUE"), ("R", "Bow", "RARE"), ("X", "Ring", "RARE"), ("N", "Belt", "RARE")]
     prices = {"U": dict(asset_id=1)}
     est = {"R": dict(price=10, currency="exalted"), "N": None}

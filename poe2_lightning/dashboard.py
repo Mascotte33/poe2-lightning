@@ -6,6 +6,8 @@ No trade execution or automation (D-001).
 import base64
 import logging
 import re
+import statistics
+from collections import Counter
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from urllib.parse import quote
@@ -15,7 +17,7 @@ import plotly.express as px
 import streamlit as st
 from sqlalchemy import func, inspect, select
 
-from poe2_lightning import alerts, builds, db, market, portfolio, signals, trade, tuning, worker
+from poe2_lightning import alerts, budget, builds, db, market, signals, trade, tuning, worker
 from poe2_lightning import ui_strings as T
 from poe2_lightning.config import settings
 from poe2_lightning.http import Client, SourceError
@@ -296,22 +298,24 @@ def arbitrage(s, lg):
 RARITY = {"UNIQUE": "orange", "RARE": "yellow", "MAGIC": "blue"}
 
 
-def _all_prices(s, lg):
-    """Latest price of every priced item (not raw CX pairs) in one league, by name."""
-    out, off = {}, 0
-    while page := market.market_snapshot(s, lg, limit=market.MAX_PAGE, offset=off):
-        out.update({r["name"]: r for r in page if r["category"] != "cx"})
-        off += market.MAX_PAGE
-    return out
-
-
 @st.cache_data(ttl=86400)
 def _stat_ids() -> dict:
     return trade.stat_ids(Client().get_json(trade.STATS))
 
 
+def _estimate(r):
+    """Median of the cheapest 5 listings in their most common currency, so one bait or stale listing can't set it."""
+    xs = [x for x in r["listings"][:5] if x["price"]]
+    if not xs:
+        return None
+    c = Counter(x["currency"] for x in xs).most_common(1)[0][0]
+    return dict(price=statistics.median(x["price"] for x in xs if x["currency"] == c), currency=c, n=r["total"])
+
+
 def _est_text(x, cur):
-    return _money(x["price"], x["currency"], cur) + " :orange[ESTIMATED]" if x else ":gray[no listing]"
+    if not x:
+        return ":gray[no listing]"
+    return _money(x["price"], x["currency"], cur) + " :orange[ESTIMATED]" + (f' · {x["n"]:,} listed' if "n" in x else "")
 
 
 def _item_rows(names, prices, art, cur, est):
@@ -326,22 +330,6 @@ def _item_rows(names, prices, art, cur, est):
     return rows
 
 
-def _build_total(names, prices, est, divine, per_cur):
-    """(divine total, how many of the counted items are ESTIMATED, names left out for lack of a price)."""
-    total, n_est, missing = 0.0, 0, []
-    for n, _, _ in names:
-        p, x = prices.get(n), est.get(n)
-        if p:
-            d = (divine.get(p["asset_id"]) or {}).get("divine")
-        else:
-            d = x and x["price"] and per_cur.get(x["currency"]) and x["price"] * per_cur[x["currency"]]
-        if d:
-            total, n_est = total + d, n_est + (not p)
-        else:
-            missing.append(n)
-    return total, n_est, missing
-
-
 def build_tracker(s, lg):
     text = st.text_area(T.BUILD_INPUT)
     if st.button(T.BUILD_IMPORT) and text.strip():
@@ -350,16 +338,25 @@ def build_tracker(s, lg):
         except Exception as e:  # untrusted paste/link: any decode or fetch failure is a user-facing message
             return st.error(T.BUILD_ERROR.format(e))
         try:  # base-type art for rares (poe.ninja only has uniques); icons are cosmetic, never block import
-            b["icons"] = builds.icons(Client().get_json(builds.icon_query(
-                {x for i in b["items"] for x in (i["name"], i["base"])})))
+            b["icons"] = builds.icons(Client().get_json(builds.icon_query(builds.icon_names(b["items"]))))
+            builds.fill_bases(b["items"], b["icons"])
         except Exception:
             log.warning("poe2wiki icons unavailable", exc_info=True)
-    prices = _all_prices(s, lg)
+    prices = budget.all_prices(s, lg)
     cur = _cur_icons(s, {p["reference_currency"] for p in prices.values()})
+    saved = budget.saved(s, lg)
+    if saved:
+        with st.container(horizontal=True, vertical_alignment="bottom"):
+            sb = st.selectbox(T.BUILD_SAVED, saved, format_func=lambda x: x.name, index=None, key="build_saved")
+            if st.button(T.BUILD_LOAD, disabled=sb is None):
+                st.session_state.build = dict(sb.data)
+            if st.button(T.BUILD_DELETE, disabled=sb is None):
+                budget.delete(s, lg, sb.id)
+                st.rerun()
     if b := st.session_state.get("build"):
         st.subheader(" \u00b7 ".join(x for x in (b["ascendancy"] or b["class_name"],
                                                  b["level"] and f'Level {b["level"]}') if x))
-        items = list(dict.fromkeys((i["name"], i["base"], i["rarity"]) for i in b["items"] if i["name"]))
+        items = budget.items(b)
         gems = sorted({g for sk in b["skills"] for g in sk})
         art = dict(s.execute(select(Asset.name, Asset.icon_url).where(
             Asset.name.in_({x for n, base, _ in items for x in (n, base) if x} | set(gems)),
@@ -399,20 +396,25 @@ def build_tracker(s, lg):
                         st.caption(T.BUILD_MODS_MISSED.format(", ".join(missed)))
             r = listings(s, lg, n if rar == "UNIQUE" or not base else base, rar == "UNIQUE",
                          p and p["value"], p["reference_currency"] if p else "exalted", key="build", stats=stats)
-            if r is not None and not p:  # cheapest listing matching the ticked mods = ESTIMATED price
-                b.setdefault("est", {}).setdefault(lg, {})[n] = (r["listings"] or [None])[0]
-        est = b.get("est", {}).get(lg, {})
-        refs = {x["currency"] for x in est.values() if x}
-        cur |= _cur_icons(s, refs)
-        divine = portfolio.divine_rates(s, lg)
-        per_cur = {k.removeprefix("ninja:"): divine[a]["divine"] for k, a in s.execute(
-            select(Asset.source_key, Asset.id).where(Asset.source_key.in_([f"ninja:{c}" for c in refs]))) if a in divine}
-        total, n_est, missing = _build_total(items, prices, est, divine, per_cur)
+            if r is not None and not p:  # listings matching the ticked mods = ESTIMATED price
+                b.setdefault("est", {}).setdefault(str(lg), {})[n] = _estimate(r)
+        est = b.get("est", {}).get(str(lg), {})
+        cur |= _cur_icons(s, {x["currency"] for x in est.values() if x})
+        total, n_est, missing = budget.value(s, lg, b, prices)
         with tbl:
             st.table(_item_rows(items, prices, art, cur, est), hide_index=True, border="horizontal",
                      alt=f"{len(items)} items in this build with icon, base and price")
             st.markdown(T.BUILD_TOTAL.format(total) + (T.BUILD_TOTAL_EST.format(n_est) if n_est else "")
                         + (T.BUILD_TOTAL_MISSING.format(len(missing), ", ".join(missing)) if missing else ""))
+        with st.container(horizontal=True, vertical_alignment="bottom"):
+            name = st.text_input(T.BUILD_NAME, value=b.get("ascendancy") or b.get("class_name") or "", max_chars=100)
+            cap = st.number_input(T.BUILD_BUDGET, min_value=0.0, step=1.0, help=T.BUILD_BUDGET_HELP)
+            if st.button(T.BUILD_SAVE) and name.strip():
+                budget.save(s, lg, name, b, cap)
+                st.toast(T.BUILD_SAVED_OK.format(name.strip()))
+                st.rerun()  # the saved-builds picker is drawn above
+        if cap and missing:
+            st.caption(T.BUILD_BUDGET_PAUSED.format(len(missing)))
         if gems:
             st.markdown(f"**{T.BUILD_GEMS}** " + " \u00b7 ".join(_img(art.get(g)) + g for g in gems))
     q = st.text_input(T.FIND_ITEM, placeholder=T.FIND_ITEM_HINT).strip().lower()

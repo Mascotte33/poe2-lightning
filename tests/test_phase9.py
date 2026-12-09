@@ -182,3 +182,21 @@ def test_restore_round_trip_and_corrupt_backup_rejected(tmp_path):
         assert c.execute("select v from t").fetchall() == [("before",)]  # untouched
     c.close()
     assert config.settings.backup_dir == tmp_path / "backup_dir"
+
+
+def test_build_budget_alert_needs_every_price_and_dedupes(session):
+    from poe2_lightning import budget
+    lg = league(session).id
+    seed_ninja(session, lg, "exalted", 0.0025, ts=NOW - timedelta(minutes=10))  # 100 exalted = 0.25 divine
+    item = {"name": "Doom Loop", "base": "Ring", "rarity": "RARE"}
+    est = {str(lg): {"Doom Loop": {"price": 100, "currency": "exalted", "n": 3}}}
+    b = budget.save(session, lg, "Spark", {"items": [item], "est": est}, budget=1)
+    budget.save(session, lg, "Half", {"items": [item, {**item, "name": "Unpriced"}], "est": est}, budget=1)
+    assert alerts.evaluate(session, lg, NOW) == 1                           # "Half" has an unpriced item: no alert
+    assert alerts.evaluate(session, lg, NOW + timedelta(minutes=5)) == 0    # deduped
+    [a] = all_alerts(session, lg)
+    assert a.build_id == b.id and "Spark" in a.message and "0.25" in a.message and "1 items ESTIMATED" in a.message
+    other = session.scalar(select(League.id).where(League.id != lg))
+    assert alerts.evaluate(session, other, NOW) == 0
+    budget.delete(session, lg, b.id)
+    assert all_alerts(session, lg) == []                                    # FK cascade

@@ -53,7 +53,7 @@ Settled decisions. Do not reopen without a clear new reason.
 - **Files:** poe2_lightning/worker.py, poe2_lightning/alerts.py.
 
 ## D-012 — Trade listings on demand, whisper copied by the user
-- **Decision:** Live trade2 listings are fetched only when the user clicks "Find listings" on the History page (anonymous search + fetch, cheapest 10, online sellers). Each listing's `whisper` string from GGG is shown in a code block whose copy button copies it; the user pastes it in game. Nothing is sent, bought or automated (D-001). The trade-site search link is shown labelled UNVERIFIED because the page sits behind a browser check.
+- **Decision:** Live trade2 listings are fetched only when the user clicks "Find listings" on the History page (anonymous search + fetch, cheapest 10, online sellers). Each listing's `whisper` string from GGG is shown in a code block whose copy button copies it; the user pastes it in game. Nothing is sent, bought or automated (D-001). The trade-site search link was first labelled UNVERIFIED (the page sits behind a browser check); the search and /live URLs were opened by hand on 2026-12-09, so the label was dropped.
 - **Reason:** No scheduled trade2 polling (tight limits, penalties up to 1 h, shared IP with the user's own browsing); the whisper text comes from GGG, so no format is guessed.
 - **Files:** poe2_lightning/trade.py, poe2_lightning/http.py (POST + per-endpoint trade2 buckets), poe2_lightning/dashboard.py.
 - **Amended 2026-12-09:** copy-whisper removed; the user whispers or travels to hideout with the official site's own buttons.

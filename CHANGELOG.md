@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased] — 2026-12-10 — Build tracker: median-of-5 estimates, flask/charm icons, saved builds and budget alerts
+- **Files:** poe2_lightning/budget.py (new), alerts.py, models.py, builds.py, dashboard.py, ui_strings.py; migrations/versions/0006_saved_builds.py (new); tests/test_phase9.py, test_phase6.py, test_dashboard.py, test_foundation.py; KNOWN_ISSUES.md, TECHNICAL_DECISIONS.md, ROADMAP.md, PROJECT_STATUS.md.
+- **Changes:** A rare's ESTIMATED price is now the median of its 5 cheapest matching listings, shown with the listing count. Flasks and charms get icons via their poe2wiki names. Builds can be saved per league, with a name and an optional budget in Divine, then loaded or deleted. Migration 0006 adds `saved_builds` and `alerts.build_id`. The worker's alert pass raises a priority-2 alert when a saved build's total drops below its budget. It only fires when every item has a price, because a partial total always looks cheap. Alerts are deduped for 1 h and deleted along with their build. The "UNVERIFIED" trade-link labels are gone, after the links were opened by hand on 2026-12-09. Checked in the running app on Standard: saved "Amazon" with budget 1000; the toast, the paused-budget note (19 unpriced items), the saved-builds picker and Load all worked.
+- **Tests executed:** full suite.
+- **Test results:** 156 passed.
+
 ## [Unreleased] — 2026-12-09 — Build tracker: ESTIMATED rare prices and build total
 - **Files:** poe2_lightning/dashboard.py, ui_strings.py; tests/test_dashboard.py; KNOWN_ISSUES.md, ROADMAP.md, PROJECT_STATUS.md, CHANGELOG.md.
 - **Changes:** After a search for an unpriced build item (a rare), its row shows the cheapest matching listing, labelled ESTIMATED. It is kept per league for the browser session. Under the table, "Build ≈ X divine" adds up the market prices plus those estimates, in Divine through `portfolio.divine_rates`. It says how many items are ESTIMATED and names every item it could not count. Checked in the running app on Standard: Loath Horn with +Life ticked showed "1 exalted ESTIMATED", and the total went from 0 to 0.000577 divine, with 18 items not counted.

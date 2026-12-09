@@ -215,6 +215,19 @@ class Watchlist(Base):
     enabled: Mapped[bool] = mapped_column(default=True)
 
 
+class SavedBuild(Base):
+    """An imported build (builds.import_build dict incl. its ESTIMATED rare prices) kept in one league,
+    with an optional budget: alerts.evaluate fires when its total drops to or below the budget."""
+    __tablename__ = "saved_builds"
+    __table_args__ = (UniqueConstraint("league_id", "name"), UniqueConstraint("id", "league_id"))
+    id: Mapped[int] = mapped_column(primary_key=True)
+    league_id: Mapped[int] = mapped_column(ForeignKey("leagues.id"), index=True)
+    name: Mapped[str] = mapped_column(String(100))
+    data: Mapped[dict] = mapped_column(JSON)
+    budget: Mapped[float | None]  # divine; NULL = no alert
+    created_at: Mapped[datetime]
+
+
 class OpportunityScore(Base):
     """Hourly snapshot of market.scan for one asset in one league (score history; pruned by retention)."""
     __tablename__ = "opportunity_scores"
@@ -239,11 +252,14 @@ class Alert(Base):
     __tablename__ = "alerts"
     __table_args__ = (
         ForeignKeyConstraint(["watch_id", "league_id"], ["watchlist.id", "watchlist.league_id"], ondelete="CASCADE"),
+        ForeignKeyConstraint(["build_id", "league_id"], ["saved_builds.id", "saved_builds.league_id"],
+                             ondelete="CASCADE"),
         Index("ix_alerts_league_key_created", "league_id", "dedupe_key", "created_at"),
     )
     id: Mapped[int] = mapped_column(primary_key=True)
     league_id: Mapped[int] = mapped_column(ForeignKey("leagues.id"), index=True)
-    watch_id: Mapped[int]
+    watch_id: Mapped[int | None]  # a watchlist alert ...
+    build_id: Mapped[int | None]  # ... or a saved-build budget alert
     dedupe_key: Mapped[str] = mapped_column(String(100))
     created_at: Mapped[datetime]
     priority: Mapped[int]

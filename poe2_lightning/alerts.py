@@ -10,11 +10,11 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import select
 from sqlalchemy.orm import Session
 
-from poe2_lightning import market, portfolio
+from poe2_lightning import budget, market, portfolio
 from poe2_lightning.config import USER_AGENT, settings
 from poe2_lightning.ingest import _utc
 from poe2_lightning.leagues import league_select
-from poe2_lightning.models import Alert, AlertStatus, Asset, League, Watchlist
+from poe2_lightning.models import Alert, AlertStatus, Asset, League, SavedBuild, Watchlist
 
 log = logging.getLogger("poe2_lightning.alerts")
 MAX_ATTEMPTS = 5
@@ -52,6 +52,24 @@ def evaluate(session: Session, league_id: int, now: datetime | None = None) -> i
                               message=f"{p['name']}: {p['value']:g} {p['reference_currency']} is {cond} {limit:g} "
                                       f"[{p['status']}, {p['source']}{p['when']}]"))
             made += 1
+    return made + _budgets(session, league_id, now)
+
+
+def _budgets(session, league_id, now, cooldown_s=3600):
+    """Alert when a saved build's total is at or below its budget. Needs every item priced: a partial total would
+    always look cheap. Rare prices are the ESTIMATED ones stored when the build was saved."""
+    made, prices = 0, None
+    for b in session.scalars(league_select(SavedBuild, league_id).where(SavedBuild.budget.is_not(None))):
+        prices = budget.all_prices(session, league_id) if prices is None else prices
+        total, n_est, missing = budget.value(session, league_id, b.data, prices, now)
+        key = f"build{b.id}:below"
+        if missing or total > b.budget or session.scalar(league_select(Alert, league_id).where(
+                Alert.dedupe_key == key, Alert.created_at >= now - timedelta(seconds=cooldown_s)).limit(1)):
+            continue
+        session.add(Alert(league_id=league_id, build_id=b.id, dedupe_key=key, created_at=now, priority=2,
+                          message=f"Build {b.name}: {total:.3g} divine is below budget {b.budget:g}"
+                                  + (f" [{n_est} items ESTIMATED]" if n_est else "")))
+        made += 1
     session.commit()
     return made
 

@@ -46,6 +46,13 @@ def test_wiki_icons_from_recorded_cargo_answer():
     assert icons["Arakaali's Gift"].endswith("Arakaali%27s_Gift_inventory_icon.png")  # &#039; unescaped
 
 
+def test_magic_flask_base_from_wiki_names():  # names verified live on poe2wiki 2026-12-10
+    i = dict(rarity="MAGIC", name="Compact Transcendent Life Flask of the Sylvan", base=None)
+    assert "Transcendent Life Flask" in builds.icon_names([i]) and "Life Flask" in builds.icon_names([i])
+    builds.fill_bases([i], {"Life Flask": "", "Transcendent Life Flask": ""})
+    assert i["base"] == "Transcendent Life Flask"  # longest known run wins
+
+
 @pytest.mark.parametrize("link,raw", [
     ("https://pobb.in/bVP8zkO37UC4", "https://pobb.in/pob/bVP8zkO37UC4"),
     ("pobb.in/bVP8zkO37UC4/", "https://pobb.in/pob/bVP8zkO37UC4"),

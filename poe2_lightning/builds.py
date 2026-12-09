@@ -122,6 +122,25 @@ def icon_query(names) -> str:
         where="items.name IN (%s)" % ",".join(f'"{n}"' for n in names), limit=500))
 
 
+def _spans(name: str) -> set:
+    w = name.split()
+    return {" ".join(w[i:j]) for i in range(len(w)) for j in range(i + 1, len(w) + 1)}
+
+
+def icon_names(items) -> set:
+    """Names to look up: item names, bases, and every word run of a magic name (PoB gives magic items no base)."""
+    return {x for i in items for x in ((i["name"], i["base"]) if i["base"] or i["rarity"] != "MAGIC"
+                                       else _spans(i["name"] or ""))}
+
+
+def fill_bases(items, known) -> None:
+    """Magic items: the longest word run of the name that is a known item ('Compact Transcendent Life Flask of the
+    Sylvan' -> 'Transcendent Life Flask') becomes the base, so it gets an icon and a trade search by type."""
+    for i in items:
+        if not i["base"] and i["rarity"] == "MAGIC" and i["name"]:
+            i["base"] = max((x for x in _spans(i["name"]) if x in known), key=len, default=None)
+
+
 def icons(payload: dict) -> dict:
     """Cargo answer -> {name: image URL}. MediaWiki hashed upload path (md5 of the file name): the wiki's
     bot shield blocks browsers on the Special:FilePath redirect, the direct /images/ path loads."""
