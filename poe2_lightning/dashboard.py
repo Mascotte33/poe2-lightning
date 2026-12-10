@@ -336,13 +336,13 @@ def _slot_key(slot):
     return (4, len(SLOTS), "") if k is None else (list(SLOTS.values())[k], k, slot)
 
 
-def _item_rows(names, prices, art, cur, est, links):
+def _item_rows(names, prices, art, cur, est, links, hint):
     rows = []
     for n, base, rar in names:
         p, icon, lk = prices.get(n), art.get(n) or art.get(base), links.get(n)
         c = RARITY.get(rar or "")
         buy = [f'[Wiki]({WIKI + quote(n.replace(" ", "_"))})']
-        buy += [f'[Trade]({lk["url"]})', f'[Live]({lk["live"]})'] if lk else [T.BUY_HINT]
+        buy += [f'[Trade]({lk["url"]})', f'[Live]({lk["live"]})'] if lk else ([hint] if hint else [])
         rows.append({T.ITEM: _img(icon) + (f":{c}[**{n}**]" if c else f"**{n}**"), T.BUILD_BASE: base or "",
                      T.PRICE: _money(p["value"], p["reference_currency"], cur) if p
                      else _est_text(est[n], cur) if n in est else ":gray[no price]",
@@ -406,13 +406,14 @@ def build_tracker(s, lg):
             Asset.name.in_({x for n, base, _ in items for x in (n, base) if x} | set(gems)),
             Asset.icon_url.is_not(None))).all())
         art = b.get("icons", {}) | art  # poe.ninja art wins where both exist
-        st.caption(T.BUILD_NOTE.format(len(items), sum(i[0] in prices for i in items)))
         ok = _tradeable(s, lg)
+        st.caption(T.BUILD_NOTE.format(len(items), sum(i[0] in prices for i in items)) + " "
+                   + (T.BUILD_RARES if ok else T.TRADE_ENDED))
         if st.button(T.BUILD_PRICE_ALL, icon=":material/sell:", disabled=not ok,
                      help=T.BUILD_PRICE_ALL_HELP if ok else T.TRADE_ENDED):
             _price_all(s, lg, b, items, prices)
         tbl = st.container(key="tbl_build")  # filled after the search below, so a fresh rare estimate shows at once
-        pick = st.selectbox(T.LIVE_PICK, items, format_func=lambda i: i[0], index=None,
+        pick = ok and st.selectbox(T.LIVE_PICK, items, format_func=lambda i: i[0], index=None,
                             placeholder=T.LIVE_PICK_HINT, key="build_item")
         if pick:  # uniques search by name, everything else by base type (a rare's name is random)
             n, base, rar = pick
@@ -459,7 +460,8 @@ def build_tracker(s, lg):
                 grp = list(grp)
                 with st.container(border=True):
                     st.markdown(f"**{T.BUILD_GROUPS[g]}**")
-                    st.table(_item_rows(grp, prices, art, cur, est, links), hide_index=True, border="horizontal",
+                    st.table(_item_rows(grp, prices, art, cur, est, links, ok and T.BUY_HINT),
+                             hide_index=True, border="horizontal",
                              alt=f"{T.BUILD_GROUPS[g]}: {len(grp)} items with icon, base, price and buy links")
             st.markdown(T.BUILD_TOTAL.format(total) + (T.BUILD_TOTAL_EST.format(n_est) if n_est else "")
                         + (T.BUILD_TOTAL_MISSING.format(len(missing), ", ".join(missing)) if missing else ""))

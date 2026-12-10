@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased] — 2026-12-10 — Ended leagues: build tracker hint and note
+- **Files:** poe2_lightning/dashboard.py, ui_strings.py; tests/test_dashboard.py; CHANGELOG.md.
+- **Changes:** in an ended league the build tracker no longer points at trade actions it cannot run. The caption shows the ended-league note in place of the "pick a rare and search" hint, Buy cells show only Wiki (no "price all items for trade links"), and the item search picker is hidden.
+- **Tests executed:** full suite; checked in the app on Runes of Aldur.
+- **Test results:** 159 passed.
+
 ## [Unreleased] — 2026-12-10 — No trade searches in ended leagues
 - **Files:** poe2_lightning/dashboard.py, ui_strings.py; tests/test_dashboard.py; KNOWN_ISSUES.md, CHANGELOG.md.
 - **Changes:** trade2 searches only active leagues. Ended leagues (poe.ninja history, such as Forbidden Rites and Runes of Aldur) answered every search with HTTP 400 "Invalid query", so price-all listed every item as failed. In an ended league the live search now shows a note instead of a button, and price-all is disabled with the same note. Found while checking price-all live: trade2 currently lists only Standard and Hardcore.

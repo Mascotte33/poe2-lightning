@@ -284,3 +284,6 @@ def test_ended_league_offers_no_trade_search(leagues, monkeypatch):
     at.text_area[0].input(CODE)
     at.button[0].click().run()
     assert _by_label(at.button, T.BUILD_PRICE_ALL).disabled
+    assert any(T.TRADE_ENDED in c.value for c in at.caption)
+    assert not any(k == "build_item" for k in (w.key for w in at.selectbox))
+    assert all(T.BUY_HINT not in tb.value.to_csv() for tb in at.table)
