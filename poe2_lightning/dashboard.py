@@ -4,6 +4,7 @@ Read-mostly view over the existing read functions. Every league-dependent page r
 No trade execution or automation (D-001).
 """
 import base64
+import itertools
 import logging
 import re
 import statistics
@@ -318,16 +319,51 @@ def _est_text(x, cur):
     return _money(x["price"], x["currency"], cur) + " :orange[ESTIMATED]" + (f' · {x["n"]:,} listed' if "n" in x else "")
 
 
-def _item_rows(names, prices, art, cur, est):
+SLOTS = {"Weapon": 0, "Helmet": 1, "Body Armour": 1, "Gloves": 1, "Boots": 1,  # order = poe.ninja order
+         "Amulet": 2, "Ring": 2, "Belt": 2, "Flask": 3, "Charm": 3}
+
+
+def _slot_key(slot):
+    """(group index into T.BUILD_GROUPS, order within the build page); no slot = jewels & other."""
+    k = next((k for k, p in enumerate(SLOTS) if slot and slot.startswith(p)), None)
+    return (4, len(SLOTS), "") if k is None else (list(SLOTS.values())[k], k, slot)
+
+
+def _item_rows(names, prices, art, cur, est, links):
     rows = []
     for n, base, rar in names:
-        p, icon = prices.get(n), art.get(n) or art.get(base)
+        p, icon, lk = prices.get(n), art.get(n) or art.get(base), links.get(n)
         c = RARITY.get(rar or "")
+        buy = [f'[Wiki]({WIKI + quote(n.replace(" ", "_"))})']
+        buy += [f'[Trade]({lk["url"]})', f'[Live]({lk["live"]})'] if lk else [T.BUY_HINT]
         rows.append({T.ITEM: _img(icon) + (f":{c}[**{n}**]" if c else f"**{n}**"), T.BUILD_BASE: base or "",
                      T.PRICE: _money(p["value"], p["reference_currency"], cur) if p
                      else _est_text(est[n], cur) if n in est else ":gray[no price]",
-                     "": f'[Wiki]({WIKI + quote(n.replace(" ", "_"))})'})
+                     T.BUY: " \u00b7 ".join(buy)})
     return rows
+
+
+def _remember(b, lg, n, r, priced):
+    """Keep a search's Trade/Live links on the build, and its ESTIMATED price when the market has none."""
+    b.setdefault("links", {}).setdefault(str(lg), {})[n] = dict(url=r["url"], live=r["live"])
+    if not priced:
+        b.setdefault("est", {}).setdefault(str(lg), {})[n] = _estimate(r)
+
+
+def _price_all(s, lg, b, items, prices):
+    todo = [i for i in items if i[0] not in b.get("links", {}).get(str(lg), {})]
+    bar, c, failed = st.progress(0.0), Client(), []
+    for k, (n, base, rar) in enumerate(todo):  # Client sleeps to stay inside trade2's rate limits
+        bar.progress(k / len(todo), T.BUILD_PRICE_ALL_DOING.format(n, k + 1, len(todo)))
+        try:
+            r = trade.listings(c, s.get(League, lg).name, n if rar == "UNIQUE" or not base else base, rar == "UNIQUE")
+        except SourceError:
+            failed.append(n)
+            continue
+        _remember(b, lg, n, r, n in prices)
+    bar.empty()
+    if failed:
+        st.warning(T.BUILD_PRICE_ALL_FAILED.format(", ".join(failed)))
 
 
 def build_tracker(s, lg):
@@ -363,6 +399,8 @@ def build_tracker(s, lg):
             Asset.icon_url.is_not(None))).all())
         art = b.get("icons", {}) | art  # poe.ninja art wins where both exist
         st.caption(T.BUILD_NOTE.format(len(items), sum(i[0] in prices for i in items)))
+        if st.button(T.BUILD_PRICE_ALL, icon=":material/sell:", help=T.BUILD_PRICE_ALL_HELP):
+            _price_all(s, lg, b, items, prices)
         tbl = st.container(key="tbl_build")  # filled after the search below, so a fresh rare estimate shows at once
         pick = st.selectbox(T.LIVE_PICK, items, format_func=lambda i: i[0], index=None,
                             placeholder=T.LIVE_PICK_HINT, key="build_item")
@@ -396,14 +434,23 @@ def build_tracker(s, lg):
                         st.caption(T.BUILD_MODS_MISSED.format(", ".join(missed)))
             r = listings(s, lg, n if rar == "UNIQUE" or not base else base, rar == "UNIQUE",
                          p and p["value"], p["reference_currency"] if p else "exalted", key="build", stats=stats)
-            if r is not None and not p:  # listings matching the ticked mods = ESTIMATED price
-                b.setdefault("est", {}).setdefault(str(lg), {})[n] = _estimate(r)
+            if r is not None:  # listings matching the ticked mods = ESTIMATED price
+                _remember(b, lg, n, r, p)
         est = b.get("est", {}).get(str(lg), {})
         cur |= _cur_icons(s, {x["currency"] for x in est.values() if x})
         total, n_est, missing = budget.value(s, lg, b, prices)
         with tbl:
-            st.table(_item_rows(items, prices, art, cur, est), hide_index=True, border="horizontal",
-                     alt=f"{len(items)} items in this build with icon, base and price")
+            slot = {}
+            for i in b["items"]:
+                slot.setdefault(i["name"], i.get("slot"))
+            links = b.get("links", {}).get(str(lg), {})
+            ordered = sorted(items, key=lambda i: _slot_key(slot.get(i[0])))
+            for g, grp in itertools.groupby(ordered, key=lambda i: _slot_key(slot.get(i[0]))[0]):
+                grp = list(grp)
+                with st.container(border=True):
+                    st.markdown(f"**{T.BUILD_GROUPS[g]}**")
+                    st.table(_item_rows(grp, prices, art, cur, est, links), hide_index=True, border="horizontal",
+                             alt=f"{T.BUILD_GROUPS[g]}: {len(grp)} items with icon, base, price and buy links")
             st.markdown(T.BUILD_TOTAL.format(total) + (T.BUILD_TOTAL_EST.format(n_est) if n_est else "")
                         + (T.BUILD_TOTAL_MISSING.format(len(missing), ", ".join(missing)) if missing else ""))
         with st.container(horizontal=True, vertical_alignment="bottom"):

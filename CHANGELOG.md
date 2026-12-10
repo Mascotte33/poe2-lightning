@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased] — 2026-12-10 — Build tracker: poe.ninja-style slot groups, Buy column, price-all
+- **Files:** poe2_lightning/builds.py, dashboard.py, ui_strings.py; tests/test_dashboard.py; KNOWN_ISSUES.md, ROADMAP.md, PROJECT_STATUS.md.
+- **Changes:** Build items keep their PoB slot and are shown in bordered groups in poe.ninja order: Weapons, Armour, Jewellery, Flasks & charms, Jewels & other. The last column is now "Buy": Wiki · Trade (current offers) · Live (live search). "Price all items + trade links" makes one trade2 search per item not searched yet, with a progress bar, and fills the Trade/Live links plus ESTIMATED prices for unpriced items; failures are listed in one warning. Links are kept per league on the build (saved builds keep them). Checked in the running app on Standard with pobb.in/bVP8zkO37UC4.
+- **Tests executed:** full suite.
+- **Test results:** 157 passed.
+
 ## [Unreleased] — 2026-12-10 — Build tracker: median-of-5 estimates, flask/charm icons, saved builds and budget alerts
 - **Files:** poe2_lightning/budget.py (new), alerts.py, models.py, builds.py, dashboard.py, ui_strings.py; migrations/versions/0006_saved_builds.py (new); tests/test_phase9.py, test_phase6.py, test_dashboard.py, test_foundation.py; KNOWN_ISSUES.md, TECHNICAL_DECISIONS.md, ROADMAP.md, PROJECT_STATUS.md.
 - **Changes:** A rare's ESTIMATED price is now the median of its 5 cheapest matching listings, shown with the listing count. Flasks and charms get icons via their poe2wiki names. Builds can be saved per league, with a name and an optional budget in Divine, then loaded or deleted. Migration 0006 adds `saved_builds` and `alerts.build_id`. The worker's alert pass raises a priority-2 alert when a saved build's total drops below its budget. It only fires when every item has a price, because a partial total always looks cheap. Alerts are deduped for 1 h and deleted along with their build. The "UNVERIFIED" trade-link labels are gone, after the links were opened by hand on 2026-12-09. Checked in the running app on Standard: saved "Amazon" with budget 1000; the toast, the paused-budget note (19 unpriced items), the saved-builds picker and Load all worked.

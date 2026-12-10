@@ -84,10 +84,14 @@ def _mods(lines: list[str]) -> tuple:
 
 
 def parse(root: ET.Element) -> dict:
-    """Class, ascendancy, level, enabled skill groups' gem names, items (rarity/name/base), unique names."""
+    """Class, ascendancy, level, enabled skill groups' gem names, items (rarity/name/base/slot), unique names."""
     b = root.find("Build")
     b = b.attrib if b is not None else {}
-    items = [i for i in (_item(e.text) for e in root.iter("Item")) if i]
+    slot = {}
+    for x in root.iter("Slot"):  # equipped slot per item id; tree-socketed jewels have none
+        if x.get("itemId", "0") != "0":
+            slot.setdefault(x.get("itemId"), x.get("name"))
+    items = [i | {"slot": slot.get(e.get("id"))} for e in root.iter("Item") if (i := _item(e.text))]
     skills = [[g.get("nameSpec") for g in s.findall("Gem") if g.get("nameSpec")]
               for s in root.iter("Skill") if s.get("enabled", "true") == "true"]
     return dict(class_name=b.get("className"), ascendancy=b.get("ascendClassName"),
