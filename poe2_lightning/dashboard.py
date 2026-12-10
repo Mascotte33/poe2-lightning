@@ -193,16 +193,9 @@ def _forecast(f, now_value):
     return f":gray[{txt} (weak)]" if f["confidence"] < 0.3 else f':{"green" if up else "red"}[{txt}]'
 
 
-def _tradeable(s, lg):
-    """trade2 only searches active leagues; ended ones (poe.ninja history) answer 400 Invalid query."""
-    return s.get(League, lg).status == LeagueStatus.ACTIVE
-
-
 def listings(s, lg, name, unique, value, currency, key="listings", stats=None):
     """Search trade2 with a max-price ceiling; links to the result and its live view (new listings stream in)."""
     st.subheader(T.LISTINGS)
-    if not _tradeable(s, lg):
-        return st.info(T.TRADE_ENDED)
     st.caption(T.LISTINGS_NOTE)
     c1, c2 = st.columns([1, 2], vertical_alignment="bottom")
     cap = c1.number_input(T.MAX_PRICE.format(currency), min_value=0.0, value=float(f"{value * 0.7:.3g}") if value else 0.0,
@@ -336,13 +329,13 @@ def _slot_key(slot):
     return (4, len(SLOTS), "") if k is None else (list(SLOTS.values())[k], k, slot)
 
 
-def _item_rows(names, prices, art, cur, est, links, hint):
+def _item_rows(names, prices, art, cur, est, links):
     rows = []
     for n, base, rar in names:
         p, icon, lk = prices.get(n), art.get(n) or art.get(base), links.get(n)
         c = RARITY.get(rar or "")
         buy = [f'[Wiki]({WIKI + quote(n.replace(" ", "_"))})']
-        buy += [f'[Trade]({lk["url"]})', f'[Live]({lk["live"]})'] if lk else ([hint] if hint else [])
+        buy += [f'[Trade]({lk["url"]})', f'[Live]({lk["live"]})'] if lk else [T.BUY_HINT]
         rows.append({T.ITEM: _img(icon) + (f":{c}[**{n}**]" if c else f"**{n}**"), T.BUILD_BASE: base or "",
                      T.PRICE: _money(p["value"], p["reference_currency"], cur) if p
                      else _est_text(est[n], cur) if n in est else ":gray[no price]",
@@ -406,14 +399,11 @@ def build_tracker(s, lg):
             Asset.name.in_({x for n, base, _ in items for x in (n, base) if x} | set(gems)),
             Asset.icon_url.is_not(None))).all())
         art = b.get("icons", {}) | art  # poe.ninja art wins where both exist
-        ok = _tradeable(s, lg)
-        st.caption(T.BUILD_NOTE.format(len(items), sum(i[0] in prices for i in items)) + " "
-                   + (T.BUILD_RARES if ok else T.TRADE_ENDED))
-        if st.button(T.BUILD_PRICE_ALL, icon=":material/sell:", disabled=not ok,
-                     help=T.BUILD_PRICE_ALL_HELP if ok else T.TRADE_ENDED):
+        st.caption(T.BUILD_NOTE.format(len(items), sum(i[0] in prices for i in items)) + " " + T.BUILD_RARES)
+        if st.button(T.BUILD_PRICE_ALL, icon=":material/sell:", help=T.BUILD_PRICE_ALL_HELP):
             _price_all(s, lg, b, items, prices)
         tbl = st.container(key="tbl_build")  # filled after the search below, so a fresh rare estimate shows at once
-        pick = ok and st.selectbox(T.LIVE_PICK, items, format_func=lambda i: i[0], index=None,
+        pick = st.selectbox(T.LIVE_PICK, items, format_func=lambda i: i[0], index=None,
                             placeholder=T.LIVE_PICK_HINT, key="build_item")
         if pick:  # uniques search by name, everything else by base type (a rare's name is random)
             n, base, rar = pick
@@ -460,7 +450,7 @@ def build_tracker(s, lg):
                 grp = list(grp)
                 with st.container(border=True):
                     st.markdown(f"**{T.BUILD_GROUPS[g]}**")
-                    st.table(_item_rows(grp, prices, art, cur, est, links, ok and T.BUY_HINT),
+                    st.table(_item_rows(grp, prices, art, cur, est, links),
                              hide_index=True, border="horizontal",
                              alt=f"{T.BUILD_GROUPS[g]}: {len(grp)} items with icon, base, price and buy links")
             st.markdown(T.BUILD_TOTAL.format(total) + (T.BUILD_TOTAL_EST.format(n_est) if n_est else "")
@@ -617,8 +607,9 @@ def main():
     if not inspect(engine).has_table(League.__tablename__):
         return st.warning(T.NO_LEAGUES)
     with db.make_session(engine)() as s:
-        leagues = {lg.id: lg.name + (T.ENDED_SUFFIX if lg.status == LeagueStatus.ENDED else "")
-                   for lg in s.scalars(select(League).order_by(League.status, League.id))}
+        # trade2 searches only active leagues; ended ones (poe.ninja history) stay in the DB but can't be picked
+        leagues = {lg.id: lg.name for lg in s.scalars(
+            select(League).where(League.status == LeagueStatus.ACTIVE).order_by(League.id))}
         if not leagues:
             return st.warning(T.NO_LEAGUES)
         dflt = default_league(s)

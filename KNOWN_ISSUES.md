@@ -27,7 +27,7 @@
 - Market listings link to the official trade search (URL format checked by hand 2026-12-09); in-game Whisper / Travel to hideout are buttons on that site, not something the app triggers (D-001).
 - Demand spikes: latest point vs the median of ≥3 points older than 6 h within 48 h; threshold 20% (`SPIKE_PCT`, editable). Hourly data, so a spike shows up to an hour late.
 - Dashboard Build tracker fetches pobb.in/pastebin links live when a link (not a code) is pasted.
-- trade2 searches active leagues only, so ended leagues (kept from poe.ninja for historical prices) get no live search or price-all; the dashboard says so instead.
+- trade2 searches active leagues only, so the league picker lists only active leagues. Ended-league history from poe.ninja stays in the DB but is not viewable in the dashboard.
 - League flags are derived from names (`HC ` prefix, `Standard`/`Hardcore`); the trade2 leagues list carries no flags. Private leagues are never in that list; they come from `POE2L_PRIVATE_LEAGUES` and are never marked ended by a sync.
 - Default league: when two softcore leagues first appear in the same sync, the one GGG lists first wins (both have the same `first_seen`); pin one with `POE2L_DEFAULT_LEAGUE`.
 - Worker: one at a time via a heartbeat row; a crashed worker blocks a new one for up to 3 min (`STALE_AFTER`). `start_worker.bat` restarts it after 30 s. Restore (System Health or CLI) refuses while the worker is running.

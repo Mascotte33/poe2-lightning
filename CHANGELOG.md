@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased] — 2026-12-10 — League picker lists only active leagues
+- **Files:** poe2_lightning/dashboard.py, ui_strings.py; tests/test_dashboard.py; KNOWN_ISSUES.md, CHANGELOG.md.
+- **Changes:** ended leagues can no longer be selected. Their poe.ninja history stays in the DB, but the picker lists only active leagues (today Standard and Hardcore). This replaces the ended-league notes from the two entries below: the `_tradeable` check, `TRADE_ENDED` and `ENDED_SUFFIX` are gone.
+- **Tests executed:** full suite; checked the picker in the app.
+- **Test results:** 159 passed.
+
 ## [Unreleased] — 2026-12-10 — Ended leagues: build tracker hint and note
 - **Files:** poe2_lightning/dashboard.py, ui_strings.py; tests/test_dashboard.py; CHANGELOG.md.
 - **Changes:** in an ended league the build tracker no longer points at trade actions it cannot run. The caption shows the ended-league note in place of the "pick a rare and search" hint, Buy cells show only Wiki (no "price all items for trade links"), and the item search picker is hidden.
