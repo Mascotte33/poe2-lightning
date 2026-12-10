@@ -356,7 +356,8 @@ def _price_all(s, lg, b, items, prices):
     for k, (n, base, rar) in enumerate(todo):  # Client sleeps to stay inside trade2's rate limits
         bar.progress(k / len(todo), T.BUILD_PRICE_ALL_DOING.format(n, k + 1, len(todo)))
         try:
-            r = trade.listings(c, s.get(League, lg).name, n if rar == "UNIQUE" or not base else base, rar == "UNIQUE")
+            r = trade.listings(c, s.get(League, lg).name, n if rar == "UNIQUE" or not base else base, rar == "UNIQUE",
+                               fetch=n not in prices)  # market-priced: links only, half the calls
         except SourceError:
             failed.append(n)
             continue

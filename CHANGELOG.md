@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased] — 2026-12-10 — Faster price-all for market-priced items
+- **Files:** poe2_lightning/trade.py, dashboard.py; tests/test_trade.py, test_dashboard.py; KNOWN_ISSUES.md, CHANGELOG.md.
+- **Changes:** `trade.listings(..., fetch=False)` makes only the search call and returns the total and the Trade/Live links with no listings. Price-all uses it for items that already have a poe.ninja price, which halves their calls. Unpriced items still fetch listings for the ESTIMATED price.
+- **Tests executed:** full suite.
+- **Test results:** 158 passed.
+
 ## [Unreleased] — 2026-12-10 — Build tracker: poe.ninja-style slot groups, Buy column, price-all
 - **Files:** poe2_lightning/builds.py, dashboard.py, ui_strings.py; tests/test_dashboard.py; KNOWN_ISSUES.md, ROADMAP.md, PROJECT_STATUS.md.
 - **Changes:** Build items keep their PoB slot and are shown in bordered groups in poe.ninja order: Weapons, Armour, Jewellery, Flasks & charms, Jewels & other. The last column is now "Buy": Wiki · Trade (current offers) · Live (live search). "Price all items + trade links" makes one trade2 search per item not searched yet, with a progress bar, and fills the Trade/Live links plus ESTIMATED prices for unpriced items; failures are listed in one warning. Links are kept per league on the build (saved builds keep them). Checked in the running app on Standard with pobb.in/bVP8zkO37UC4.

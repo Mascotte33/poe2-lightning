@@ -49,3 +49,9 @@ def test_rare_mods_become_stat_filters():
     c = FakeClient({"trade2/search/": {"id": "q", "result": [], "total": 0}})
     trade.listings(c, "L", "Prismatic Ring", unique=False, stats=filters[:2])
     assert c.bodies[0]["query"]["stats"] == [{"type": "and", "filters": filters[:2]}]
+
+
+def test_links_only_search_skips_fetch():
+    c = FakeClient({"trade2/search/": {"id": "q", "result": ["a", "b"], "total": 2}})
+    r = trade.listings(c, "L", "Voices", fetch=False)
+    assert len(c.urls) == 1 and r["total"] == 2 and r["listings"] == [] and r["url"].endswith("/L/q")

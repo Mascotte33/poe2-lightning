@@ -138,15 +138,15 @@ def test_build_item_opens_live_search(leagues, monkeypatch):
 
 def test_price_all_groups_by_slot_and_links_every_item(leagues, monkeypatch):
     from poe2_lightning import trade
-    seen = []
-    monkeypatch.setattr(trade, "listings", lambda c, lg, name, unique=True, **k: seen.append(name) or dict(
+    seen, fetched = [], []
+    monkeypatch.setattr(trade, "listings", lambda c, lg, name, unique=True, **k: seen.append(name) or fetched.append(k["fetch"]) or dict(
         total=3, url=f"https://example.invalid/{len(seen)}", live=f"https://example.invalid/{len(seen)}/live",
         listings=[dict(price=4, currency="exalted", seller="s", indexed="", whisper="")]))
     at = app(T.BUILDS)
     at.text_area[0].input(CODE)
     at.button[0].click().run()
     _by_label(at.button, T.BUILD_PRICE_ALL).click().run()
-    assert not at.exception and len(seen) == 19
+    assert not at.exception and len(seen) == 19 and all(fetched)  # nothing market-priced in the fixture league
     assert [m.value for m in at.markdown if m.value.strip("*") in T.BUILD_GROUPS] == [f"**{g}**" for g in T.BUILD_GROUPS]
     buys = [b for t in at.table if T.BUY in t.value for b in t.value[T.BUY]]
     assert len(buys) == 19 and all("[Trade](https://example.invalid/" in b for b in buys)

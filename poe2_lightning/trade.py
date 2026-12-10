@@ -47,7 +47,8 @@ def match_mods(mods, ids: dict) -> tuple[list, list]:
 
 
 def listings(client, league: str, name: str, unique: bool = True, online: bool = True,
-             max_price: float | None = None, currency: str | None = None, stats: list | None = None) -> dict:
+             max_price: float | None = None, currency: str | None = None, stats: list | None = None,
+             fetch: bool = True) -> dict:
     """Cheapest listings for an item in one league -> {total, url, live, listings: [...]}.
 
     trade2 matches uniques by `name` and everything else by base `type` (a `name` query for a non-unique is a 400).
@@ -56,6 +57,7 @@ def listings(client, league: str, name: str, unique: bool = True, online: bool =
     Prismatic Ring on Standard, 6765 listings by base type, 139 with life + cold resistance filters).
     Price filter verified live 2026-12-09 (Standard, Bramblejack: 163 listings uncapped, 60 at max 5 exalted).
     The `/live` page was opened by hand 2026-12-09 and starts the official live search.
+    `fetch=False` skips the listings call (one request instead of two) when only links and total are needed.
     """
     q: dict = {"query": {"status": {"option": "online" if online else "any"}, "name" if unique else "type": name},
                "sort": {"price": "asc"}}
@@ -65,7 +67,7 @@ def listings(client, league: str, name: str, unique: bool = True, online: bool =
         q["query"]["stats"] = [{"type": "and", "filters": stats}]
     try:
         r = client.get_json(SEARCH.format(quote(league)), q)
-        ids, rows = r.get("result", [])[:MAX_LISTINGS], []
+        ids, rows = r.get("result", [])[:MAX_LISTINGS] if fetch else [], []
         for x in client.get_json(FETCH.format(",".join(ids), r["id"]))["result"] if ids else []:
             if not x:  # fetch returns null for listings removed since the search
                 continue
