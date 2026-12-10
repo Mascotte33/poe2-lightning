@@ -193,9 +193,16 @@ def _forecast(f, now_value):
     return f":gray[{txt} (weak)]" if f["confidence"] < 0.3 else f':{"green" if up else "red"}[{txt}]'
 
 
+def _tradeable(s, lg):
+    """trade2 only searches active leagues; ended ones (poe.ninja history) answer 400 Invalid query."""
+    return s.get(League, lg).status == LeagueStatus.ACTIVE
+
+
 def listings(s, lg, name, unique, value, currency, key="listings", stats=None):
     """Search trade2 with a max-price ceiling; links to the result and its live view (new listings stream in)."""
     st.subheader(T.LISTINGS)
+    if not _tradeable(s, lg):
+        return st.info(T.TRADE_ENDED)
     st.caption(T.LISTINGS_NOTE)
     c1, c2 = st.columns([1, 2], vertical_alignment="bottom")
     cap = c1.number_input(T.MAX_PRICE.format(currency), min_value=0.0, value=float(f"{value * 0.7:.3g}") if value else 0.0,
@@ -400,7 +407,9 @@ def build_tracker(s, lg):
             Asset.icon_url.is_not(None))).all())
         art = b.get("icons", {}) | art  # poe.ninja art wins where both exist
         st.caption(T.BUILD_NOTE.format(len(items), sum(i[0] in prices for i in items)))
-        if st.button(T.BUILD_PRICE_ALL, icon=":material/sell:", help=T.BUILD_PRICE_ALL_HELP):
+        ok = _tradeable(s, lg)
+        if st.button(T.BUILD_PRICE_ALL, icon=":material/sell:", disabled=not ok,
+                     help=T.BUILD_PRICE_ALL_HELP if ok else T.TRADE_ENDED):
             _price_all(s, lg, b, items, prices)
         tbl = st.container(key="tbl_build")  # filled after the search below, so a fresh rare estimate shows at once
         pick = st.selectbox(T.LIVE_PICK, items, format_func=lambda i: i[0], index=None,

@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased] — 2026-12-10 — No trade searches in ended leagues
+- **Files:** poe2_lightning/dashboard.py, ui_strings.py; tests/test_dashboard.py; KNOWN_ISSUES.md, CHANGELOG.md.
+- **Changes:** trade2 searches only active leagues. Ended leagues (poe.ninja history, such as Forbidden Rites and Runes of Aldur) answered every search with HTTP 400 "Invalid query", so price-all listed every item as failed. In an ended league the live search now shows a note instead of a button, and price-all is disabled with the same note. Found while checking price-all live: trade2 currently lists only Standard and Hardcore.
+- **Tests executed:** full suite.
+- **Test results:** 159 passed.
+
 ## [Unreleased] — 2026-12-10 — Faster price-all for market-priced items
 - **Files:** poe2_lightning/trade.py, dashboard.py; tests/test_trade.py, test_dashboard.py; KNOWN_ISSUES.md, CHANGELOG.md.
 - **Changes:** `trade.listings(..., fetch=False)` makes only the search call and returns the total and the Trade/Live links with no listings. Price-all uses it for items that already have a poe.ninja price, which halves their calls. Unpriced items still fetch listings for the ESTIMATED price.

@@ -133,6 +133,7 @@ LISTINGS_NOTE = ("Creates a trade2 search for this item in this league, online s
 MAX_PRICE = "Max price ({})"
 MAX_PRICE_HELP = "Defaults to 70% of the market price. 0 = no cap."
 LISTINGS_FIND = "Create search"
+TRADE_ENDED = "This league has ended, so the trade site no longer searches it. Prices shown are historical."
 OPEN_LIVE = "Open live search"
 OPEN_TRADE = "Open search ({} listings now)"
 ARB_NOTE = ("Each row compares one currency pair two ways in this league: the rate on the in-game Currency "

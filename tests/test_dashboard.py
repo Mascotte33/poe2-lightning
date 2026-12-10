@@ -267,3 +267,20 @@ def test_verdict_flags_suspect_arbitrage():
     assert "Sell exalted" in _verdict({**r, "edge_pct": 12, "spread_pct": 8})
     assert "No: CX matches" in _verdict({**r, "edge_pct": -14, "spread_pct": 0.0})  # one price/hour, agrees
     assert "Suspect" in _verdict({**r, "edge_pct": 20, "spread_pct": 0.0})
+
+
+def test_ended_league_offers_no_trade_search(leagues, monkeypatch):
+    from poe2_lightning import trade
+    from poe2_lightning.models import LeagueStatus
+    monkeypatch.setattr(trade, "listings", lambda *a, **k: pytest.fail("trade2 rejects ended leagues"))
+    with make_session(make_engine(settings.db_url))() as s:
+        s.get(League, leagues[0]).status = LeagueStatus.ENDED
+        s.commit()
+        chaos = s.query(Asset.id).filter(Asset.name == "chaos").scalar()
+    at = app(T.MARKET, leagues[0])
+    at.selectbox(key="market_item").set_value(chaos).run()
+    assert not at.exception and T.TRADE_ENDED in [i.value for i in at.info]
+    at = app(T.BUILDS, leagues[0])
+    at.text_area[0].input(CODE)
+    at.button[0].click().run()
+    assert _by_label(at.button, T.BUILD_PRICE_ALL).disabled
