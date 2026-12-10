@@ -1,5 +1,11 @@
 # Changelog
 
+## [Unreleased] — 2026-12-10 — Build tracker: poe.ninja-style character page
+- **Files:** poe2_lightning/builds.py, dashboard.py, ui_strings.py; tests/test_phase6.py, test_dashboard.py; KNOWN_ISSUES.md, ROADMAP.md, PROJECT_STATUS.md, CHANGELOG.md.
+- **Changes:** an imported build now looks like a poe.ninja character page. Equipment is on the left. On the right is a stat panel: Character, Defensive, Recovery, and the main skill's DPS, hit rate and crits. Skills are shown as one card per socket group, main skill first, with gem level/quality. All of it comes from the PoB code: `builds.parse` now also returns `groups`, `stats` (PoB's own `PlayerStat` calcs) and `main` (from `mainSocketGroup`). Old saved builds without these still show item tables and gem names.
+- **Tests executed:** full suite; checked in the app on Standard with pobb.in/bVP8zkO37UC4.
+- **Test results:** 159 passed.
+
 ## [Unreleased] — 2026-12-10 — League picker lists only active leagues
 - **Files:** poe2_lightning/dashboard.py, ui_strings.py; tests/test_dashboard.py; KNOWN_ISSUES.md, CHANGELOG.md.
 - **Changes:** ended leagues can no longer be selected. Their poe.ninja history stays in the DB, but the picker lists only active leagues (today Standard and Hardcore). This replaces the ended-league notes from the two entries below: the `_tradeable` check, `TRADE_ENDED` and `ENDED_SUFFIX` are gone.

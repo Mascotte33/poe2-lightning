@@ -60,7 +60,27 @@ BUILD_PRICE_ALL_HELP = ("Creates one official trade2 search per item not searche
                         "so a full build takes a few minutes.")
 BUILD_PRICE_ALL_DOING = "Searching {} ({}/{})"
 BUILD_PRICE_ALL_FAILED = "No trade search for: {}"
-BUILD_GEMS = "Skills:"
+BUILD_GEMS = "Skills"
+BUILD_GEM_HELP = "Gem level / quality from the PoB code"
+BUILD_STATS_NOTE = "Stats as Path of Building calculated them when the code was exported"
+BUILD_MAIN = "Main skill: {}"
+# (section, ((label, PoB PlayerStat name, format), ...)); stats missing from the code are skipped
+BUILD_STATS = (
+    ("Character", (("Strength", "Str", "{:,.0f}"), ("Dexterity", "Dex", "{:,.0f}"), ("Intelligence", "Int", "{:,.0f}"),
+                   ("Movement speed", "EffectiveMovementSpeedMod", "{:.0%}"), ("Power charges", "PowerChargesMax", "{:.0f}"),
+                   ("Frenzy charges", "FrenzyChargesMax", "{:.0f}"), ("Endurance charges", "EnduranceChargesMax", "{:.0f}"))),
+    ("Defensive", (("Life", "Life", "{:,.0f}"), ("Energy shield", "EnergyShield", "{:,.0f}"), ("Mana", "Mana", "{:,.0f}"),
+                   ("Spirit", "Spirit", "{:,.0f}"), ("Armour", "Armour", "{:,.0f}"),
+                   ("Phys. damage reduction", "PhysicalDamageReduction", "{:.0f}%"), ("Evasion", "Evasion", "{:,.0f}"),
+                   ("Evade chance", "EvadeChance", "{:.0f}%"), ("Fire res.", "FireResist", "{:.0f}%"),
+                   ("Cold res.", "ColdResist", "{:.0f}%"), ("Lightning res.", "LightningResist", "{:.0f}%"),
+                   ("Chaos res.", "ChaosResist", "{:.0f}%"), ("Effective HP", "TotalEHP", "{:,.0f}"),
+                   ("Max phys. hit", "PhysicalMaximumHitTaken", "{:,.0f}"))),
+    ("Recovery", (("Life regen /s", "LifeRegenRecovery", "{:,.1f}"), ("Mana regen /s", "ManaRegenRecovery", "{:,.1f}"),
+                  ("ES regen /s", "EnergyShieldRegenRecovery", "{:,.1f}"))),
+    (BUILD_MAIN, (("DPS", "CombinedDPS", "{:,.0f}"), ("Hits /s", "Speed", "{:.2f}"), ("Crit chance", "CritChance", "{:.1f}%"),
+                  ("Crit multiplier", "CritMultiplier", "{:.2f}×"))),
+)
 FIND_ITEM = "Find an item"
 FIND_ITEM_HINT = "Type part of a name, e.g. Headhunter"
 HEALTH_NOTE = "Collection status per source and league, from the worker's last attempts."

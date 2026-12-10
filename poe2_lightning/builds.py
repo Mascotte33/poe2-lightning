@@ -84,7 +84,7 @@ def _mods(lines: list[str]) -> tuple:
 
 
 def parse(root: ET.Element) -> dict:
-    """Class, ascendancy, level, enabled skill groups' gem names, items (rarity/name/base/slot), unique names."""
+    """Class, ascendancy, level, enabled skill groups (names; name/level/quality), PoB stats, main group, items (rarity/name/base/slot), unique names."""
     b = root.find("Build")
     b = b.attrib if b is not None else {}
     slot = {}
@@ -92,11 +92,17 @@ def parse(root: ET.Element) -> dict:
         if x.get("itemId", "0") != "0":
             slot.setdefault(x.get("itemId"), x.get("name"))
     items = [i | {"slot": slot.get(e.get("id"))} for e in root.iter("Item") if (i := _item(e.text))]
-    skills = [[g.get("nameSpec") for g in s.findall("Gem") if g.get("nameSpec")]
+    groups = [[(g.get("nameSpec"), g.get("level"), g.get("quality")) for g in s.findall("Gem") if g.get("nameSpec")]
               for s in root.iter("Skill") if s.get("enabled", "true") == "true"]
+    stats = {x.get("stat"): float(x.get("value")) for x in root.iter("PlayerStat")
+             if re.fullmatch(r"-?[\d.]+", x.get("value", ""))}  # PoB's own calcs, saved with the code
+    k, every = b.get("mainSocketGroup", ""), list(root.iter("Skill"))  # 1-based, counts disabled groups too
+    main = every[int(k) - 1].find("Gem") if k.isdigit() and 0 < int(k) <= len(every) else None
+    main = main.get("nameSpec") if main is not None else None
     return dict(class_name=b.get("className"), ascendancy=b.get("ascendClassName"),
                 level=int(b["level"]) if b.get("level", "").isdigit() else None,
-                skills=[s for s in skills if s], items=items,
+                skills=[[n for n, *_ in g] for g in groups if g], groups=[g for g in groups if g], stats=stats,
+                main=main, items=items,
                 uniques=sorted({i["name"] for i in items if i["rarity"] == "UNIQUE" and i["name"]}))
 
 

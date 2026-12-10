@@ -96,6 +96,8 @@ def test_build_import_from_pasted_code(leagues):
     assert not at.exception and not at.error and at.table  # uniques listed, NO_PRICE for unpriced ones
     items = " ".join(at.table[0].value[T.ITEM])
     assert "Dualstring_Bow_inventory_icon.png" in items  # rare Foe Blast (Twin Bow) shows its wiki base art
+    md = " ".join(m.value for m in at.markdown)
+    assert "Life **2,546**" in md and "Main skill: Poisonburst Arrow" in md and "**Poisonburst Arrow**" in md
 
 
 

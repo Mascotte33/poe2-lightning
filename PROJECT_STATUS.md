@@ -1,7 +1,7 @@
 # Project Status — poe2-lightning
 
 - **Current phase:** v1.2.0 released (all phases done)
-- **Current task:** build tracker poe.ninja-style slot groups + Buy column (Trade/Live links) + price-all done on `develop` (unreleased); next: see ROADMAP
+- **Current task:** build tracker poe.ninja-style character page (PoB stat panel + skill-group cards) done on `develop` (unreleased); next: see ROADMAP
 - **Overall progress:** 100%
 - **Last update:** 2026-12-10
 
@@ -35,7 +35,7 @@ None
 - Trend detection, Opportunity Score 0–100 with confidence (lowered by stale/missing/estimated data), ESTIMATED linear forecast
 - PoB build import (pasted code, pobb.in, pastebin), build watch of a build's uniques, demand signals, same-league CX vs poe.ninja arbitrage, confidence indicators
 - League-scoped portfolio with manual entries, holdings valued in Divine (Exalted view) with STALE/ESTIMATED/UNPRICED flags
-- Streamlit dashboard (dark theme): top-bar league selector drives 7 pages — market (with ESTIMATED 24 h forecast and demand-spike columns), live search (pre-filtered official trade live-search links), arbitrage (icon pairs with a plain verdict, suspect pairs and CX table folded), build tracker (item icons for every item via poe2wiki, prices, gems, item search, live search per item; rares by a trade-style stat filter table (tick, min, max), ESTIMATED rare prices from the median of the 5 cheapest listings, build total in Divine, saved builds with budget alerts, poe.ninja-style slot groups with a Buy column (Wiki · Trade · Live) and price-all), alerts, system health (exact source times), settings; a KPI strip (newest data, spikes, edges, alerts) sits on every page
+- Streamlit dashboard (dark theme): top-bar league selector drives 7 pages — market (with ESTIMATED 24 h forecast and demand-spike columns), live search (pre-filtered official trade live-search links), arbitrage (icon pairs with a plain verdict, suspect pairs and CX table folded), build tracker (item icons for every item via poe2wiki, prices, gems, item search, live search per item; rares by a trade-style stat filter table (tick, min, max), ESTIMATED rare prices from the median of the 5 cheapest listings, build total in Divine, saved builds with budget alerts, poe.ninja-style slot groups with a Buy column (Wiki · Trade · Live) and price-all, PoB stat panel and skill-group cards), alerts, system health (exact source times), settings; a KPI strip (newest data, spikes, edges, alerts) sits on every page
 - Background worker (APScheduler): leagues 6h, poe.ninja 1h, CX 1h, alerts 5 min, backup daily; one worker at a time (heartbeat lock, stale takeover after 3 min), crashed jobs contained, graceful stop; start_dashboard/start_worker/start_all.bat
 - Watchlists (per-league price thresholds, priority, cooldown) and alerts with dedupe, retry (3 attempts), history and delivery status (local/pending/delivered/failed); optional Discord webhook from `.env`, never shown or logged
 - Final testing: end-to-end test (migrations → worker jobs → all 14 pages), performance measurements, FINAL_TEST_REPORT.md

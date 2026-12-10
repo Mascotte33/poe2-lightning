@@ -35,6 +35,8 @@ def test_decode_real_pobbin_build():
     assert (b["source"], b["class_name"], b["ascendancy"], b["level"]) == ("pasted", "Huntress", "Amazon", 91)
     assert any("Bow Shot" in g for g in b["skills"]) and "Arakaali's Gift" in b["uniques"]
     assert len(b["items"]) == 19 and b["uniques"] == sorted(set(b["uniques"]))
+    assert b["main"] == "Poisonburst Arrow" and b["stats"]["Life"] == 2546  # PoB's own calcs, mainSocketGroup
+    assert all(lvl for g in b["groups"] for _, lvl, _ in g) and [n for n, *_ in b["groups"][0]] == b["skills"][0]
 
 
 def test_wiki_icons_from_recorded_cargo_answer():

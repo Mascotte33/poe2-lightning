@@ -367,6 +367,30 @@ def _price_all(s, lg, b, items, prices):
         st.warning(T.BUILD_PRICE_ALL_FAILED.format(", ".join(failed)))
 
 
+def _build_stats(b):
+    """poe.ninja-style stat panel from PoB's own calcs saved in the code (old saved builds have none)."""
+    stats = b.get("stats") or {}
+    for title, rows in T.BUILD_STATS:
+        rows = [f"{label} **{fmt.format(stats[k])}**" for label, k, fmt in rows if k in stats]
+        if rows:
+            with st.container(border=True):
+                st.markdown(f"**{title.format(b.get('main') or '')}**  \n" + "  \n".join(rows))
+    if stats:
+        st.caption(T.BUILD_STATS_NOTE)
+
+
+def _build_gems(b, art):
+    """One card per socket group, main skill first; old saved builds only have names."""
+    groups = b.get("groups") or [[(n, None, None) for n in g] for g in b["skills"]]
+    st.markdown(f"**{T.BUILD_GEMS}**", help=T.BUILD_GEM_HELP)
+    with st.container(horizontal=True):
+        for g in sorted(groups, key=lambda g: g[0][0] != b.get("main")):
+            with st.container(border=True, width=260):
+                st.markdown("  \n".join(_img(art.get(n)) + (f"**{n}**" if i == 0 else n)
+                                         + (f" \u00b7 {lvl}/{q or 0}" if lvl else "")
+                                         for i, (n, lvl, q) in enumerate(g)))
+
+
 def build_tracker(s, lg):
     text = st.text_area(T.BUILD_INPUT)
     if st.button(T.BUILD_IMPORT) and text.strip():
@@ -402,7 +426,10 @@ def build_tracker(s, lg):
         st.caption(T.BUILD_NOTE.format(len(items), sum(i[0] in prices for i in items)) + " " + T.BUILD_RARES)
         if st.button(T.BUILD_PRICE_ALL, icon=":material/sell:", help=T.BUILD_PRICE_ALL_HELP):
             _price_all(s, lg, b, items, prices)
-        tbl = st.container(key="tbl_build")  # filled after the search below, so a fresh rare estimate shows at once
+        left, right = st.columns([2, 1])
+        tbl = left.container(key="tbl_build")  # filled after the search below, so a fresh rare estimate shows at once
+        with right:
+            _build_stats(b)
         pick = st.selectbox(T.LIVE_PICK, items, format_func=lambda i: i[0], index=None,
                             placeholder=T.LIVE_PICK_HINT, key="build_item")
         if pick:  # uniques search by name, everything else by base type (a rare's name is random)
@@ -465,7 +492,7 @@ def build_tracker(s, lg):
         if cap and missing:
             st.caption(T.BUILD_BUDGET_PAUSED.format(len(missing)))
         if gems:
-            st.markdown(f"**{T.BUILD_GEMS}** " + " \u00b7 ".join(_img(art.get(g)) + g for g in gems))
+            _build_gems(b, art)
     q = st.text_input(T.FIND_ITEM, placeholder=T.FIND_ITEM_HINT).strip().lower()
     if q:
         hits = [r for n, r in sorted(prices.items()) if q in n.lower()][:30]
